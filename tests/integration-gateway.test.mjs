@@ -125,6 +125,22 @@ test('catalog seeds match validation schemas and backend transport blocks privil
   assert.equal((await fetch('https://mixyhfdlzjarvszinytk.supabase.co/rest/v1/rpc/integration_gateway',{method:'POST'})).status,200)
 })
 
+test('claim-scoped functions can be created by a non-superuser and restore an existing caller context', async t => {
+  const db=await fixture();t.after(()=>db.close())
+  await db.exec('create role deployment_probe nologin; grant usage,create on schema fly_integrations_private to deployment_probe; grant usage on schema bitacora,auth to deployment_probe; set role deployment_probe')
+  const sql=await fs.readFile(migration,'utf8')
+  for(const name of ['gateway','manage']) {
+    const start=sql.indexOf('create function fly_integrations_private.'+name+'(')
+    const end=sql.indexOf('end $fn$;',start)+9
+    await db.exec(sql.slice(start,end).replace('private.'+name+'(','private.probe_'+name+'('))
+  }
+  await db.exec('reset role')
+  await db.query("select set_config('request.jwt.claims',$1,false),set_config('request.jwt.claim.sub',$2,false),set_config('request.jwt.claim.role','service_role',false)",[JSON.stringify({sub:admin,role:'service_role'}),admin])
+  assert.equal((await call(db,'get_checklists')).ok,true)
+  const restored=(await db.query("select current_setting('request.jwt.claim.sub') sub,current_setting('request.jwt.claim.role') role,current_setting('request.jwt.claims')::jsonb claims")).rows[0]
+  assert.deepEqual(restored,{sub:admin,role:'service_role',claims:{sub:admin,role:'service_role'}})
+})
+
 async function manage(db, actor, action, args = {}) {
   await db.exec('set role service_role')
   try { return (await db.query('select bitacora.integration_manage($1,$2,$3,$4) v',[actor,action,args,request])).rows[0].v }

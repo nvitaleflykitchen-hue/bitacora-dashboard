@@ -126,3 +126,18 @@ Estas verificaciones usan datos sintéticos y no son un piloto real en Claude/Ch
 - https://modelcontextprotocol.io/specification/latest/basic/authorization
 - https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers
 - https://developers.openai.com/plugins/build/auth
+
+
+## Aplicación autorizada: incompatibilidades de despliegue (2026-12-01)
+
+El usuario autorizó aplicar la migración con escrituras apagadas. Los dos intentos fueron revertidos íntegramente por PostgreSQL: primero rechazó opciones SET de claims en CREATE FUNCTION ejecutado por un usuario no superusuario; luego rechazó transferir la propiedad sin poder asumir el rol técnico. Se comprobó que no quedaron esquema/rol nuevos ni modificaciones a las restricciones originales.
+
+La restauración de claims se corrigió mediante set_config y restauración explícita antes de cada retorno; las excepciones deshacen los cambios locales. Ocho pruebas aisladas del gateway pasan, incluida creación por usuario no superusuario y restauración del contexto previo.
+
+Pendiente de nueva autorización por AGENTS.md: membresía temporal de despliegue, sin herencia automática, para transferir propiedad. Se revoca el permiso temporal dentro de la misma transacción. No se aplicó esta ampliación de GRANT:
+
+```sql
+grant fly_integrations_executor to postgres with inherit false, set true;
+-- Transferencias de propiedad ya previstas en la migración.
+revoke fly_integrations_executor from postgres;
+```

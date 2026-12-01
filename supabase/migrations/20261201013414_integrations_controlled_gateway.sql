@@ -267,17 +267,18 @@ end $fn$;
 
 create function fly_integrations_private.gateway(p_actor uuid,p_operation text,p_args jsonb,p_request uuid,p_channel text,p_sedes integer[]) returns jsonb
 language plpgsql security definer set search_path='' set row_security=on
-set request.jwt.claims='' set request.jwt.claim.sub='' set request.jwt.claim.role='' as $fn$
-declare ctx jsonb; def jsonb; sites integer[]; used_count integer; v_result jsonb; fail text; fingerprint text; prior fly_integrations_private.idempotency;
+ as $fn$
+declare saved_claims text:=coalesce(current_setting('request.jwt.claims',true),''); saved_sub text:=coalesce(current_setting('request.jwt.claim.sub',true),''); saved_role text:=coalesce(current_setting('request.jwt.claim.role',true),''); ctx jsonb; def jsonb; sites integer[]; used_count integer; v_result jsonb; fail text; fingerprint text; prior fly_integrations_private.idempotency;
 begin
-  -- SET clauses restore the caller's claims even on exceptions or pooled reuse.
+  -- Restore caller claims before every return. Unhandled errors roll back the
+  -- statement/subtransaction, including all local set_config calls.
   perform set_config('request.jwt.claims',jsonb_build_object('sub',p_actor,'role','authenticated')::text,true);
   perform set_config('request.jwt.claim.sub',p_actor::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
-  if p_actor is null or p_request is null or p_channel not in ('api','mcp') then return jsonb_build_object('ok',false,'code','forbidden'); end if;
+  if p_actor is null or p_request is null or p_channel not in ('api','mcp') then perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('ok',false,'code','forbidden'); end if;
   ctx:=fly_integrations_private.context(p_actor);
-  if ctx is null then return jsonb_build_object('ok',false,'code','forbidden'); end if;
-  if p_operation='__context' then return jsonb_build_object('ok',true,'data',ctx); end if;
+  if ctx is null then perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('ok',false,'code','forbidden'); end if;
+  if p_operation='__context' then perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('ok',true,'data',ctx); end if;
   insert into fly_integrations_private.rate_windows(actor,window_at,used) values(p_actor,date_trunc('minute',now()),1)
     on conflict(actor,window_at) do update set used=fly_integrations_private.rate_windows.used+1 returning used into used_count;
   delete from fly_integrations_private.rate_windows where actor=p_actor and window_at<now()-interval '2 minutes';
@@ -309,16 +310,16 @@ begin
   -- Same transaction: failed audit persistence rolls back any business mutation.
   insert into bitacora.audit_log(usuario_id,accion,tabla,registro_id,detalle)
   values(p_actor,'integration_request','integraciones',p_request::text,jsonb_build_object('canal',p_channel,'operacion',case when def is null then 'unknown' else p_operation end,'resultado',coalesce(fail,'success'),'request_id',p_request));
-  if fail is not null then return jsonb_build_object('ok',false,'code',fail); end if;
-  return jsonb_build_object('ok',true,'data',v_result);
+  if fail is not null then perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('ok',false,'code',fail); end if;
+  perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('ok',true,'data',v_result);
 end $fn$;
 
 
 
 create function fly_integrations_private.manage(p_actor uuid,p_action text,p_args jsonb,p_request uuid) returns jsonb
 language plpgsql security definer set search_path='' set row_security=on
-set request.jwt.claims='' set request.jwt.claim.sub='' set request.jwt.claim.role='' as $fn$
-declare profile bitacora.perfiles; own_config text; payload jsonb; target uuid; cfg text; changed uuid;
+ as $fn$
+declare saved_claims text:=coalesce(current_setting('request.jwt.claims',true),''); saved_sub text:=coalesce(current_setting('request.jwt.claim.sub',true),''); saved_role text:=coalesce(current_setting('request.jwt.claim.role',true),''); profile bitacora.perfiles; own_config text; payload jsonb; target uuid; cfg text; changed uuid;
 begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',p_actor,'role','authenticated')::text,true);
   perform set_config('request.jwt.claim.sub',p_actor::text,true);
@@ -335,7 +336,7 @@ begin
       'api_keys',(select coalesce(jsonb_agg(to_jsonb(t)),'[]') from (select id,owner_id,name,platform,operations,created_at,expires_at,last_used_at,revoked_at from fly_integrations_private.api_keys where profile.rol='admin' or owner_id=p_actor order by created_at desc limit 100) t),
       'activity',(select coalesce(jsonb_agg(to_jsonb(t)),'[]') from (select id,usuario_id,created_at,detalle from bitacora.audit_log where tabla='integraciones' and (profile.rol='admin' or usuario_id=p_actor) order by id desc limit 100) t)
     ) into payload;
-    return payload;
+    perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return payload;
   end if;
   if p_action in ('assign','configure','settings') and profile.rol<>'admin' then raise exception 'Admin required' using errcode='42501'; end if;
   if p_action='assign' then
@@ -374,7 +375,7 @@ begin
   else raise exception 'Unknown action' using errcode='42501'; end if;
   insert into bitacora.audit_log(usuario_id,accion,tabla,registro_id,detalle)
     values(p_actor,'integration_request','integraciones',p_request::text,jsonb_build_object('canal','app','operacion',p_action,'resultado','success','request_id',p_request));
-  return jsonb_build_object('saved',true);
+  perform set_config('request.jwt.claims',saved_claims,true); perform set_config('request.jwt.claim.sub',saved_sub,true); perform set_config('request.jwt.claim.role',saved_role,true); return jsonb_build_object('saved',true);
 end $fn$;
 
 create function fly_integrations_private.lookup_key(p_id uuid,p_hash text) returns jsonb
@@ -392,6 +393,9 @@ revoke all on all functions in schema fly_integrations_private from public,anon,
 grant execute on all functions in schema fly_integrations_private to fly_integrations_executor;
 
 -- Ownership of SECURITY DEFINER entrypoint functions is assigned below.
+-- Temporary deployment membership required by managed PostgreSQL for ownership transfer.
+-- Revoked in the same transaction after all ownership transfers.
+grant fly_integrations_executor to postgres with inherit false, set true;
 -- No inherited superuser/table-owner privileges: only authenticated RLS applies.
 grant create on schema fly_integrations_private to fly_integrations_executor;
 alter function fly_integrations_private.gateway(uuid,text,jsonb,uuid,text,integer[]) owner to fly_integrations_executor;
@@ -416,4 +420,5 @@ language sql security invoker set search_path='' as $fn$ select fly_integrations
 revoke all on function bitacora.integration_manage(uuid,text,jsonb,uuid),bitacora.integration_key_lookup(uuid,text) from public,anon,authenticated;
 grant execute on function bitacora.integration_manage(uuid,text,jsonb,uuid),bitacora.integration_key_lookup(uuid,text) to service_role;
 
+revoke fly_integrations_executor from postgres;
 commit;
