@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
-import { integrationAccess, TOOL_VIEWS, loadIntegrationAccess } from '../server/integrations/access.js'
+import { integrationAccess, TOOL_VIEWS, loadIntegrationAccess, managementProfileAllowed } from '../server/integrations/access.js'
 import { getAssignedSedeIds } from '../src/lib/access.js'
 import { createIntegrationService } from '../server/integrations/service.js'
 import { createRestHandler, openApiDocument, parseQuery, isPublicSupabaseKey } from '../server/integrations/rest.js'
@@ -17,6 +17,9 @@ const env = { SUPABASE_URL: 'https://mixyhfdlzjarvszinytk.supabase.co', SUPABASE
 const profile = { id: owner, rol: 'admin', activo: true, sede_ids: [19] }
 
 test('shared site policy: integral parity, assigned sites, groups and fail-closed profiles', () => {
+  assert.equal(managementProfileAllowed(profile),true)
+  assert.equal(managementProfileAllowed({...profile,email:'tecnica@flykitchen.com.ar'}),false)
+  assert.equal(managementProfileAllowed({...profile,must_change_password:true}),false)
   const management = integrationAccess(profile, [19, 21])
   const coordination = integrationAccess({ ...profile, id: other, sede_ids: [] }, [19, 21])
   assert.deepEqual(management.sedes, coordination.sedes)
@@ -48,8 +51,10 @@ test('no endpoint exposes a caller-selected table or skips permission/input chec
   assert.throws(() => parseQuery(new URLSearchParams('limite=2&limite=3')))
   assert.throws(() => parseQuery(new URLSearchParams('offset=1e3')))
   const spec = openApiDocument()
-  assert.equal(Object.keys(spec.paths).length, 4)
-  assert.ok(Object.values(spec.paths).every(path => Object.keys(path).join() === 'get'))
+  assert.equal(Object.keys(spec.paths).length, 10)
+  assert.ok(spec.paths['/api/v1/tareas'].post)
+  assert.ok(spec.paths['/api/v1/mantenimiento'].patch)
+  assert.ok(Object.values(spec.paths).every(path => !path.delete))
 })
 
 test('authorization loader rejects deleted/banned users and database failures', async () => {
@@ -61,6 +66,22 @@ test('authorization loader rejects deleted/banned users and database failures', 
   deleted.auth.admin.getUserById = async () => ({ data: { user: { id: owner } } })
   deleted.schema = () => ({ from: () => query })
   await assert.rejects(() => loadIntegrationAccess(deleted, owner, [19]))
+})
+
+test('authorization loader intersects live configuration, role, fields and write gates', async () => {
+  const ctx = { profile, permissions: [], sedes:[19], configuration:{id:'integral',operations:['get_checklists','crear_tarea'],writes_enabled:false,fields:{get_checklists:['id']}},writes_enabled:true }
+  const client = { auth:{admin:{getUserById:async()=>({data:{user:{id:owner}}})}},schema:()=>({rpc:async(name,args)=>{
+    assert.equal(name,'integration_gateway');assert.equal(args.p_actor,owner);assert.equal(args.p_operation,'__context')
+    return {data:{ok:true,data:structuredClone(ctx)}}
+  }}) }
+  const read = await loadIntegrationAccess(client,owner,[19,21])
+  assert.deepEqual(read.tools,['get_checklists'])
+  assert.deepEqual(read.sedes,[19])
+  assert.deepEqual(read.fields,{get_checklists:['id']})
+  ctx.configuration.writes_enabled=true
+  assert.ok((await loadIntegrationAccess(client,owner,[19])).tools.includes('crear_tarea'))
+  ctx.profile={...profile,rol:'consultor'}
+  assert.ok(!(await loadIntegrationAccess(client,owner,[19])).tools.includes('crear_tarea'))
 })
 
 async function listen(t, handler, runtimeEnv) {

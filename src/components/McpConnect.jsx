@@ -40,12 +40,12 @@ function Consent() {
     {details && <>
       <h2>{details.client_name}</h2>
       <p>Destino de la conexión: <strong>{details.redirect_origin}</strong>. El nombre lo informa la aplicación solicitante; verificá que sea la conexión que acabás de iniciar.</p>
-      <p>Permitirá consultar auditorías, acciones CAPA, novedades de cadena de frío y checklists con un alcance máximo solicitado de sedes: {details.sede_ids.join(', ')}.</p>
-      <p>Acceso de solo lectura durante un máximo de 30 días. No permite editar ni borrar registros. No comparte tu contraseña ni la clave de Supabase.</p>
+      <p>Permitirá utilizar las operaciones habilitadas en tu configuración con un alcance máximo solicitado de sedes: {details.sede_ids.join(', ')}.</p>
+      <p>{details.scope?.split(' ').includes('mcp:write') ? 'Solicita consultas y creación o actualización de tareas y tickets autorizados. No permite borrados, cierres ni aprobaciones.' : 'Solicita acceso de solo lectura.'} La autorización dura un máximo de 30 días y no comparte tu contraseña ni la clave de Supabase.</p>
       <p>El servidor limita cada consulta a tus permisos y sedes vigentes. Podés revocar la conexión desde tu asistente o solicitar a Administración que retire tu autorización MCP.</p>
       <div style={{ display: 'flex', gap: 16, marginTop: 24 }}>
         <button type="button" className="btn" disabled={busy} onClick={() => decide(false)}>Cancelar conexión</button>
-        <button type="button" className="btn-primary" disabled={busy} onClick={() => decide(true)}>{busy ? 'Procesando…' : 'Autorizar consultas'}</button>
+        <button type="button" className="btn-primary" disabled={busy} onClick={() => decide(true)}>{busy ? 'Procesando…' : details.scope?.split(' ').includes('mcp:write') ? 'Autorizar consultas y escrituras' : 'Autorizar consultas'}</button>
       </div>
     </>}
     {!details && !error && <p role="status">Cargando solicitud…</p>}

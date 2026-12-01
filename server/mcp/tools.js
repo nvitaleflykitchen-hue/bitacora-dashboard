@@ -10,7 +10,7 @@ export function createMcpServer(client, context) {
   })
   const service = createIntegrationService(client, context)
   for (const definition of service.list()) {
-    server.registerTool(definition.name, { description: definition.description, inputSchema: definition.schema, annotations }, async args => {
+    server.registerTool(definition.name, { description: definition.description, inputSchema: definition.schema, annotations: { ...annotations, readOnlyHint: !definition.operation || definition.operation === 'read' } }, async args => {
       try { return result(await service.execute(definition.name, args)) }
       catch (error) { return { ...result({ error: error instanceof IntegrationError ? error.message : 'Consulta no disponible' }), isError: true } }
     })

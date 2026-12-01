@@ -1,11 +1,14 @@
-import { canAccessView, getAssignedSedeIds } from '../../src/lib/access.js'
+import { randomUUID } from 'node:crypto'
+import { CATALOG } from './catalog.js'
+import { canAccessView, canWrite, getAssignedSedeIds, isQualityOnlyProfile } from '../../src/lib/access.js'
 
-export const TOOL_VIEWS = Object.freeze({
-  get_auditorias: 'calidadHub',
-  get_capa_acciones: 'capa',
-  get_registros_temperatura: 'sedesHub',
-  get_checklists: 'sedesHub',
-})
+export const TOOL_VIEWS = Object.freeze(Object.fromEntries(CATALOG.filter(d => d.operation === 'read').map(d => [d.name, d.view])))
+
+export function managementProfileAllowed(profile) {
+  return profile?.activo === true && !profile.must_change_password
+    && canAccessView(profile.rol, 'integraciones', profile)
+    && (profile.rol !== 'admin' || canAccessView(profile.rol, 'usuarios', profile))
+}
 
 // Integrations may narrow existing access, never extend it. No names or job
 // titles grant privileges; the live application profile remains authoritative.
@@ -22,20 +25,18 @@ export async function loadIntegrationAccess(client, userId, configuredSedes) {
   const { data, error: userError } = await client.auth.admin.getUserById(userId)
   const user = data?.user
   if (userError || !user || user.id !== userId || (user.banned_until && Date.parse(user.banned_until) > Date.now())) return null
-  const { data: profile, error } = await client.schema('bitacora').from('perfiles')
-    .select('id,rol,activo,must_change_password,sede_ids,grupo_id,email').eq('id', userId).maybeSingle()
+  const { data: envelope, error } = await client.schema('bitacora').rpc('integration_gateway', {
+    p_actor: userId, p_operation: '__context', p_args: {}, p_request: randomUUID(), p_channel: 'api', p_sedes: configuredSedes,
+  })
   if (error) throw new Error('Authorization source unavailable')
-  if (!profile) return null
-  const { data: permissions, error: permissionsError } = await client.schema('bitacora').from('perfil_permisos')
-    .select('modulo,accion').eq('perfil_id', userId).eq('activo', true)
-  if (permissionsError) throw new Error('Authorization source unavailable')
-  profile.compras_permisos = permissions.filter(p => p.modulo === 'compras').map(p => p.accion)
-  let groupSedes = []
-  if (profile.rol === 'grupo' && profile.grupo_id) {
-    const { data: sites, error: sitesError } = await client.schema('bitacora').from('sedes')
-      .select('id').eq('grupo_id', profile.grupo_id).eq('activa', true)
-    if (sitesError) throw new Error('Authorization source unavailable')
-    groupSedes = sites.map(site => site.id)
-  }
-  return integrationAccess(profile, configuredSedes, groupSedes)
+  if (!envelope?.ok || !envelope.data) return null
+  const ctx = envelope.data
+  const profile = { ...ctx.profile, compras_permisos: ctx.permissions.filter(p => p.modulo === 'compras').map(p => p.accion) }
+  const access = integrationAccess(profile, configuredSedes.filter(id => ctx.sedes.includes(id)), ctx.sedes)
+  if (!access) return null
+  access.tools = CATALOG.filter(d => ctx.configuration.operations.includes(d.name) && canAccessView(profile.rol, d.view, profile)
+    && !(d.operation !== 'read' && d.domain === 'tareas' && isQualityOnlyProfile(profile))
+    && (d.operation === 'read' || (ctx.writes_enabled && ctx.configuration.writes_enabled && canWrite(profile.rol, d.domain, d.action ?? 'manage', profile)))).map(d => d.name)
+  if (!access.tools.length) return null
+  return { ...access, configurationId: ctx.configuration.id, fields: ctx.configuration.fields, profile }
 }

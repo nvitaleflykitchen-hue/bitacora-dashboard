@@ -1,0 +1,1886 @@
+[
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "codigo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "sede_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "plantilla_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "tipo_auditoria",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "fecha_programada",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "fecha_inicio",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "fecha_finalizacion",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "auditor_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "auditor_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "participantes",
+    "type": "text[]"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "objetivo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "alcance",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "normativa",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "resumen",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "conclusiones",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "porcentaje_cumplimiento",
+    "type": "numeric(6,2)"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "resultado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "auditoria_origen_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "created_by",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "origen",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "fecha_auditoria",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "organismo_auditor",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "auditor_externo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "responsable_interno_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "responsable_interno_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "puntaje_obtenido",
+    "type": "numeric(12,2)"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "puntaje_maximo",
+    "type": "numeric(12,2)"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "observaciones",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "proxima_auditoria",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "auditorias_internas",
+    "column": "resultados_area",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "codigo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "no_conformidad_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "descripcion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "fecha_limite",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "fecha_cierre",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "evidencia",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "eficacia_verificada",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "created_by",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "sede_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "sede_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "auditoria_codigo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "notas",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "responsable_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "prioridad",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "subtareas",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "gestion_estado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "delegado_a_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "fecha_compromiso",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "proximo_paso",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "bloqueo_motivo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "aceptado_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "ultima_gestion_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "gestion_historial",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "comentario_evidencia",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "comentario_cierre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "cierre_formalizado",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "verificado_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "capa",
+    "column": "verificado_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "sede_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "sede_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "turno",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "fecha",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "operador_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "operador_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "items",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "items_ok",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "items_total",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "observaciones",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "checklists",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "codigo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "fecha_apertura",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "fecha_cierre",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "sede_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "sede_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "descripcion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "categoria",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "causa_raiz",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "registro_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "created_by",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "producto",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "marca",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "lote",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "presentacion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "proveedor",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "fecha_recepcion",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "vencimiento",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "no_conformidades",
+    "column": "nc_origen_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "fecha_reporte",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "sede_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "sede_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "turno",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "reportante",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "email_reportante",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "nivel_actividad",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_general",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "origen_form",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_a",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_a",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_b",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_b",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_c",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_c",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_d",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_d",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_e",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_e",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_f",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_f",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_g",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_g",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "estado_h",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "detalle_h",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "requiere_escalamiento",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "motivo_escalamiento",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "escalado_a",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "link_evidencia",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op1_producidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op1_servidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "vegetariano_producidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "vegetariano_servidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "ensalada_producidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "postre_producidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op1_sobrante",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "vegetariano_sobrante",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "ensalada_sobrante",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "postre_sobrante",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op2_producidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op2_servidos",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op2_sobrante",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op1_sobrante_reutilizable",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op1_sobrante_descarte",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op2_sobrante_reutilizable",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "op2_sobrante_descarte",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "vegetariano_sobrante_reutilizable",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "vegetariano_sobrante_descarte",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "ensalada_sobrante_reutilizable",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "ensalada_sobrante_descarte",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "postre_sobrante_reutilizable",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "registros",
+    "column": "postre_sobrante_descarte",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "email",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "activa",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "direccion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "lat",
+    "type": "double precision"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "lng",
+    "type": "double precision"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "telefono",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "contacto_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "descripcion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "grupo_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "dias_operacion",
+    "type": "integer[]"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "en_pausa",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "convenio_cct",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "sedes",
+    "column": "kiosk_enabled",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "titulo",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "sede_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "registro_id",
+    "type": "integer"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "categoria",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "prioridad",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "fecha_limite",
+    "type": "date"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "notas_resolucion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "responsable_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "contacto_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "descripcion",
+    "type": "text"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "subtareas",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "intervinientes",
+    "type": "jsonb"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "creado_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "seguimiento_activo",
+    "type": "boolean"
+  },
+  {
+    "schema": "bitacora",
+    "name": "tareas",
+    "column": "evidencia_esperada",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "id",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "perfil_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "nombre",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "apellido",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "dni",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "puesto",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "area",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "sede_ids",
+    "type": "integer[]"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "telefono",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "email",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "fecha_ingreso",
+    "type": "date"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "fecha_baja",
+    "type": "date"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "activo",
+    "type": "boolean"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "descripcion_puesto",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "procesos",
+    "type": "text[]"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "foto_url",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "legajo",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "motivo_baja",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "observaciones_baja",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "duplicado_de",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "consolidado_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "consolidado_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "baja_registrada_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "baja_registrada_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "reactivada_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "reactivada_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "motivo_reactivacion",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "cuil",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "legajo_aeroportuario",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "credencial_aeroportuaria_numero",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "credencial_aeroportuaria_vencimiento",
+    "type": "date"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "functional_area",
+    "type": "text"
+  },
+  {
+    "schema": "equipo",
+    "name": "personas",
+    "column": "tipo_vinculo",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "codigo_interno",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "nombre",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "marca",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "modelo",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "numero_serie",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "categoria",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "sede",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "estado_notas",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "estado_cambiado_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "km_actual",
+    "type": "integer"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "qr_code",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "manual_url",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "foto_url",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "fecha_compra",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "proveedor_compra",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "vencimiento_seguro",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "vencimiento_vtv",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "numero_poliza",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "vencimiento_senasa",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "vencimiento_rmtsa",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "proxima_consulta_tecnico",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "notas_tecnico",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "sede_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "sede_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "notas",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "proveedor_servicio_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "custodio_persona_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "custodia_desde",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "ubicacion_detalle",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "bien_concesionado",
+    "type": "boolean"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "concesion_propietario",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "concesion_referencia",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "dominio",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "anio",
+    "type": "integer"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "combustible",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "activos",
+    "column": "km_lectura_fecha",
+    "type": "date"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "numero",
+    "type": "integer"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "tipo",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "activo_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "activo_nombre",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "estado",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "descripcion",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "diagnostico",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "responsable",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "proveedor_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "costo",
+    "type": "numeric(10,2)"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "presupuesto",
+    "type": "numeric(10,2)"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "presupuesto_aprobado",
+    "type": "boolean"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "lectura_km",
+    "type": "integer"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "evidencia_url",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "prioridad",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "sede",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "categoria",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "fecha_cierre",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "creado_por",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "created_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "updated_at",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "responsable_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "fecha_limite",
+    "type": "timestamp with time zone"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "sede_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "es_externo",
+    "type": "boolean"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "presupuesto_estado",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "costo_estimado",
+    "type": "numeric(12,2)"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "costo_real",
+    "type": "numeric(12,2)"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "oc_numero",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "oc_estado",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "notas_costos",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "escalamiento_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "plan_id",
+    "type": "uuid"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "vehiculo_novedad_id",
+    "type": "bigint"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "subarea",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "impacto_operativo",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "causa_raiz",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "trabajo_realizado",
+    "type": "text"
+  },
+  {
+    "schema": "mantenimiento",
+    "name": "tickets",
+    "column": "subtareas",
+    "type": "jsonb"
+  }
+]

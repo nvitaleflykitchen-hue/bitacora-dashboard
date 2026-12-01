@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { isQualityOnlyProfile, canSeeQualityTask, isQualityTeamPerson } from '../../src/lib/access.js'
+import { CATALOG } from './catalog.js'
 
 const date = z.iso.date()
 const common = {
@@ -15,13 +17,17 @@ export class IntegrationError extends Error {
 }
 
 // Both transports use these schemas, projections, filters and execution checks.
-export function createIntegrationService(client, { sedes, tools, audit = async () => {} }) {
+export function createIntegrationService(client, { sedes, tools, audit = async () => {}, profile = null }) {
   const allowedSedes = Array.isArray(sedes) ? sedes.filter(id => Number.isSafeInteger(id) && id > 0) : []
   const definitions = new Map()
   function register(name, description, fields, run) {
     definitions.set(name, { name, description, schema: z.object({ ...common, ...fields }).strict(), run })
   }
   async function query(table, columns, field, args, filter = q => q) {
+    if (client.executeOperation) {
+      const operation = CATALOG.find(d => d.table === 'bitacora.' + table)
+      return client.executeOperation(operation.name, args)
+    }
     let q = client.schema('bitacora').from(table).select(columns)
       .in('sede_id', args.escala_id ? [args.escala_id] : allowedSedes)
     if (args.desde) q = q.gte(field, args.desde)
@@ -81,6 +87,12 @@ export function createIntegrationService(client, { sedes, tools, audit = async (
     }
     return { ...page, resumen_pagina: [...groups.values()].map(g => ({ ...g, porcentaje: g.items_total ? Math.round(10000 * g.items_ok / g.items_total) / 100 : null })), limitaciones: ['Resumen solo de esta página: paginar para obtener todos los registros.', 'Sin cronograma esperado: ausencia de registros no prueba incumplimiento. La base admite apertura/cierre; semanal agrupa esos envíos, no plantillas semanales.'] }
   })
+  for (const definition of CATALOG.filter(d => !definitions.has(d.name))) {
+    definitions.set(definition.name, { ...definition, run: args => {
+      if (!client.executeOperation) throw new Error('Functional gateway required')
+      return client.executeOperation(definition.name, args)
+    } })
+  }
   return {
     list: () => [...definitions.values()].filter(d => allowedSedes.length && tools?.includes(d.name)).map(({ run, ...definition }) => definition),
     async execute(name, input) {
@@ -94,11 +106,24 @@ export function createIntegrationService(client, { sedes, tools, audit = async (
         const args = parsed.data
         if (args.desde && args.hasta && args.desde > args.hasta) throw new IntegrationError('invalid_dates', 400, 'desde debe ser anterior o igual a hasta')
         if (args.escala_id && !allowedSedes.includes(args.escala_id)) throw new IntegrationError('forbidden', 403, 'Escala no autorizada')
-        try { const data = await definition.run(args); outcome = 'success'; return data }
-        catch { outcome = 'source_error'; throw new IntegrationError('source_unavailable', 502, 'No se pudo consultar la fuente') }
+        if (isQualityOnlyProfile(profile) && ['crear_tarea', 'actualizar_tarea'].includes(name)) throw new IntegrationError('forbidden', 403, 'Edición de tareas disponible desde la aplicación')
+        try {
+          const data = await definition.run(args)
+          if (isQualityOnlyProfile(profile) && Array.isArray(data.datos)) {
+            if (name === 'get_tareas') data.datos = data.datos.filter(row => canSeeQualityTask(row, profile))
+            if (name === 'get_personal') data.datos = data.datos.filter(row => isQualityTeamPerson(row, profile))
+          }
+          if (Array.isArray(data.datos)) data.datos = data.datos.map(row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key === 'sede_ids' && Array.isArray(value) ? value.filter(id => allowedSedes.includes(id)) : cap(value)])))
+          outcome = 'success'; return data
+        }
+        catch (error) {
+          outcome = 'source_error'
+          const status = { forbidden: 403, invalid_parameters: 400, rate_limited: 429, conflict: 409 }[error.gatewayCode]
+          throw new IntegrationError(status ? error.gatewayCode : 'source_unavailable', status ?? 502, status ? 'Operación rechazada por la política de integraciones' : 'No se pudo consultar la fuente')
+        }
       } finally {
         // If persistence fails, no data is returned to the client.
-        await audit({ operation: definitions.has(name) ? name : 'unknown', outcome })
+        if (!client?.executeOperation || outcome !== 'success') await audit({ operation: definitions.has(name) ? name : 'unknown', outcome })
       }
     },
   }

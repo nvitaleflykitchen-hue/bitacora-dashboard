@@ -1,11 +1,11 @@
-# Integraciones API y MCP — relevamiento y primera implementación
+# Integraciones API y MCP — implementación y validación local
 
-Fecha: 2026-11-30 (Argentina). Base: `origin/main`, commit `605a9c9`.
-Rama local: `codex/integraciones-api-mcp`.
+Fecha: 2026-12-01 (Argentina). Base GitHub: origin/main, commit 605a9c9.
+Rama: codex/integraciones-api-mcp. Carpeta: Fly-Gestion-integraciones en el Escritorio.
 
-## Estado de entrega
+## Estado
 
-Esta entrega es una primera etapa de consultas y revocación, **no el sistema completo solicitado**. No se desplegó, no se generaron credenciales reales y no se modificó la base productiva. La nueva API permanece apagada por defecto. No se certifica conexión real con Claude o ChatGPT.
+Código desarrollado y SQL probado en PostgreSQL aislado (PGlite). **No aplicado a producción, sin credenciales reales ni despliegue.** La activación requiere la migración revisada, una prueba de infraestructura y los pilotos reales de Claude/ChatGPT. No equivale a aceptación completa de todos los módulos de Fly Gestión.
 
 ## Relevamiento verificado
 
@@ -20,105 +20,109 @@ Esta entrega es una primera etapa de consultas y revocación, **no el sistema co
 - Existe `CredentialDelivery.jsx`: cifra entregas temporales con RSA-OAEP/SHA-1 utilizando una clave pública importada de un manifiesto, conserva ciphertext en localStorage y exporta para un visor Windows. No se encontró una bóveda central administrable con categoría, permisos, custodia, auditoría de revelado y rotación verificables. El visor y la gestión de su clave privada no están incluidos en ese componente. **No se reutiliza para claves API hasta completar esa revisión.**
 - Vercel: el conector disponible no tiene acceso al equipo que figura en la copia histórica; el intento de autorizar ese equipo devolvió `Team not found`. Se verificó GitHub, no la igualdad entre el commit clonado y el despliegue en servicio.
 
-## Gerencia y Coordinación
 
-La consulta mínima de los perfiles solicitados encontró a Benjamín y Nicolás activos con rol `admin`. El alcance de ese rol es global: `sede_ids` no limita un administrador. Se conserva la regla existente, ahora compartida por sesión y backend en `getAssignedSedeIds`.
+## Arquitectura
 
-Para las cuatro consultas implementadas, iguales configuraciones de habilitación y sedes producen iguales herramientas, restricciones y resultados autorizables, conservando cada `userId`. La prueba usa identidades sintéticas distintas y asignaciones diferentes para verificar esa equivalencia.
+REST /api/v1/* y MCP /api/mcp comparten catálogo, validación, servicio y gateway. La identidad procede de Auth verificado, una clave API individual o un grant OAuth; nunca de parámetros de negocio.
 
-Romina tiene rol `encargado` y sedes explícitas. Ese rol utiliza `sede_ids`, aunque también tenga `grupo_id`; no se amplía al grupo completo.
+El cliente backend solamente invoca una RPC funcional. La RPC pública es SECURITY INVOKER y ejecutable exclusivamente por service_role; delega en una función privada cuyo propietario es fly_integrations_executor, NOLOGIN, NOBYPASSRLS y sin propiedad sobre tablas. Ese rol hereda authenticated para aplicar las políticas existentes. Se establecen las claims del actor y se restauran al salir. No existe fallback a consultas de negocio con service_role. Las pruebas comprueban que una política restrictiva sigue ocultando registros aunque el alcance de la integración los incluya.
 
-No se asignaron perfiles ni se alteraron permisos de personas reales. Todavía no existe la configuración administrable «Acceso Integral Multisede» ni las otras cuatro configuraciones base. Tampoco se extrapola esta paridad de lectura a eliminaciones u otras capacidades: el código actual contiene excepciones de aplicación, por ejemplo `canDeletePerson`, que deben tratarse al diseñar cada operación crítica.
+La credencial maestra sigue limitada a Auth y persistencia técnica. No se comparte con usuarios, asistentes ni clientes. No se agrega un servidor externo.
 
-## Arquitectura implementada
+## Configuración y perfiles
 
-```text
-MCP /api/mcp ── OAuth individual + autorización vigente ──┐
-                                                        ├─ servicio común ─ Supabase
-REST /api/v1/* ─ sesión Auth + autorización vigente ──────┘
-                       │
-                       └─ audit_log (metadatos mínimos)
+Se reutiliza perfil_permisos: módulo integraciones, acción igual al identificador de configuración y detalle JSON con perfil funcional y sedes opcionales. Las restricciones anteriores de compras, personal y mantenimiento se conservan. No hay tablas nuevas de usuarios ni roles de negocio.
 
-Integraciones (desktop / móvil) ─ /api/integrations ─ autorizaciones OAuth existentes
-```
+| Perfil | Configuración | Alcance inicial |
+|---|---|---|
+| Gerencia | integral | Todo el catálogo autorizado |
+| Coordinación Operativa | integral | Exactamente la misma configuración |
+| RRHH | rrhh | Personal y tareas de categoría G |
+| Mantenimiento | mantenimiento | Activos, tickets y tareas E |
+| Comedores | comedores | Sedes asignadas y operación diaria |
+| Calidad | calidad | Auditorías, CAPA, no conformidades y tareas F |
 
-`server/integrations/service.js` concentra esquemas Zod estrictos, proyecciones de campos, filtros, límite 50, paginación, orden por fecha/ID, restricción de sedes, manejo de errores y auditoría. `server/mcp/tools.js` solo adapta ese catálogo a MCP. No se expone SQL ni nombres arbitrarios de tablas.
+Gerencia y Coordinación no admiten configuraciones diferentes ni restricciones individuales de sede en la asignación. Las identidades y auditorías permanecen separadas. El rol vigente y RLS siguen siendo límites superiores. No se asignaron usuarios reales. Otro administrador debe asignar el acceso propio; tampoco se permite editar la configuración a la que el administrador está asignado. Se permiten configuraciones y etiquetas funcionales adicionales desde la aplicación.
 
-`server/integrations/access.js` combina el perfil vigente, las reglas existentes de `access.js`, el alcance global configurado y las sedes otorgadas. Una conexión jamás amplía automáticamente las sedes consentidas. El servidor comprueba también existencia/bloqueo del usuario Auth, perfil activo y cambio de contraseña pendiente. Las consultas fallan cerradas si esa verificación no está disponible.
+MCP_ALLOWED_SEDE_IDS continúa siendo el techo de sedes de la instalación. MCP_OAUTH_OWNER_IDS es un techo opcional de piloto; vacío utiliza las asignaciones vigentes. Ninguna variable por sí sola concede acceso sin una asignación activa.
 
-El proveedor OAuth vuelve a comprobar acceso en consentimiento, canje de código, refresh y uso del token. Conserva tokens opacos hasheados, cifrado autenticado de clientes, PKCE S256, códigos de un solo uso, refresh rotativo y revocación. La validación PKCE ahora está dentro del proveedor: `skipLocalPkceValidation` indica al SDK que pase el verifier, no que se omita su validación.
+## Operaciones
 
-El token estático queda **deshabilitado por defecto**. La compatibilidad explícita requiere `MCP_ALLOW_LEGACY_TOKEN=true` y `MCP_LEGACY_OWNER_ID`; también revalida la identidad. No constituye el nuevo sistema de claves API.
-
-## API REST disponible en código
-
-| Endpoint GET | Herramienta común |
+| Recurso REST | Herramienta de consulta |
 |---|---|
-| `/api/v1/auditorias` | `get_auditorias` |
-| `/api/v1/acciones-capa` | `get_capa_acciones` |
-| `/api/v1/novedades-cadena-frio` | `get_registros_temperatura` |
-| `/api/v1/checklists` | `get_checklists` |
-| `/api/v1/openapi` | Contrato OpenAPI dentro de `data` |
+| auditorias | get_auditorias |
+| acciones-capa | get_capa_acciones |
+| novedades-cadena-frio | get_registros_temperatura |
+| checklists | get_checklists |
+| sedes | get_sedes |
+| tareas | get_tareas |
+| personal | get_personal |
+| activos | get_activos |
+| mantenimiento | get_mantenimiento |
+| no-conformidades | get_no_conformidades |
 
-La API nueva exige una sesión individual verificada con Supabase Auth y habilitación en el listado del piloto; usa clave pública y JWT del usuario para las consultas de negocio, preservando RLS. **No acepta tokens opacos MCP como tokens REST**: tienen un recurso destinatario distinto. La identidad nunca procede de un parámetro de entrada.
+Prefijo /api/v1/, método GET. POST/PATCH tareas y mantenimiento corresponden a crear_tarea, actualizar_tarea, crear_ticket y actualizar_ticket. El contrato exportable está en integrations-openapi.json; GET /api/v1/openapi lo devuelve dentro de data.
 
-Respuestas: `{ request_id, data }` o `{ request_id, error: { code, message } }`. `X-Request-Id` permite correlación. Sin caché. Los métodos de escritura se rechazan. El orden actual es fijo descendente; no hay ordenamiento arbitrario. La documentación exportable está en `integrations-openapi.json` y se genera desde los mismos esquemas.
+Las escrituras están bloqueadas globalmente y por configuración al instalar. Requieren habilitación en ambos niveles, permiso de aplicación, sede y un idempotency_key UUID. No se exponen cierres, cancelaciones, aprobaciones de presupuesto, borrados, SQL libre ni cambios de sede/autor. Para los perfiles especiales de calidad, editar tareas sigue realizándose en la aplicación hasta cubrir sus reglas particulares de edición.
 
-## Administración y revocación
+Las consultas tienen parámetros estrictos, hasta 50 filas por página, offset máximo 10000 y campos permitidos. Personal excluye DNI, remuneraciones y salud. El catálogo de frío contiene novedades textuales, no mediciones numéricas. Los checklists semanales agrupan registros observados: no prueban cumplimiento de un cronograma inexistente.
 
-Administración → Integraciones, o móvil → Más → Integraciones. Los usuarios operativos también disponen de Mis integraciones en escritorio.
+## Credenciales y OAuth
 
-- Muestra URL canónica configurada, consultas habilitadas y hasta 50 autorizaciones recientes.
-- Un administrador de aplicación ve las autorizaciones; un usuario no administrador solo ve las propias.
-- Revocar exige sesión verificada y POST del mismo origen; el backend controla propietario o administrador. No confía en flags de rol/identidad del cliente.
-- La revocación marca el grant existente; acceso y refresh se rechazan en las siguientes solicitudes. Una solicitud ya autorizada y en ejecución puede completar su lectura.
-- El estado mostrado se deduce del plazo y revocación del grant; no es una señal de conexión online, ni sustituye los permisos vigentes.
-- No se inventan KPIs, actividad o clientes conectados. No se infiere Claude/ChatGPT por un nombre de cliente que puede falsificarse.
+Claves API: secreto aleatorio de 256 bits, identificador público, SHA-256 persistido, vigencia máxima 90 días, hasta 20 claves activas por usuario. Operaciones acotadas y revalidación de Auth/perfil/configuración en cada uso. Rotación revoca la clave anterior y crea la nueva en una transacción. No hay función de recuperar el secreto.
 
-## Controles y límites de esta etapa
+Entrega: RSA-OAEP/SHA-256 con clave pública efímera generada por el navegador. La clave privada permanece en memoria; el servidor responde con ciphertext. La interfaz permite copiar el secreto una sola vez, sin persistirlo en localStorage ni URLs. Si se pierde la respuesta o se cierra el aviso, se debe revocar/rotar. No se reutiliza ni se modifica el sistema de entrega de contraseñas existente; no se guardan sesiones OAuth recuperables.
 
-Implementados: alcance por usuario/sede/módulo para las consultas existentes, parámetros estrictos, campos permitidos, denegación por defecto, auditoría de operaciones ejecutadas y rechazadas dentro del servicio, errores sanitizados, desactivación de token compartido por defecto y protección local de ráfagas.
+OAuth: tokens opacos hasheados, PKCE S256, códigos de un uso, refresh rotativo con plazo absoluto de 30 días. mcp:read por defecto; mcp:write requiere solicitud y consentimiento visibles. La lista de operaciones se congela al consentir y se intersecta con permisos actuales en cada solicitud. Refresh puede reducir scopes pero no ampliarlos. Los grants anteriores sin allowed_operations deben reconectarse. Tokens MCP no sirven como credenciales REST.
 
-**Límites que impiden declarar aceptación completa:**
+## Administración y auditoría
 
-1. MCP conserva el cliente privilegiado del piloto para sus lecturas. La revalidación en backend mejora el control, pero no reemplaza las restricciones RLS específicas de cada registro (por ejemplo planes CAPA). Debe migrarse a ejecución con RLS efectivo o a servicios de base con permisos acotados antes de ampliar su uso departamental. La nueva REST sí utiliza RLS del usuario.
-2. La habilitación de usuarios y el techo de sedes todavía están en variables de servidor. Falta administración persistente de las cinco configuraciones/seis perfiles, campos, submódulos y operaciones.
-3. Falta el ciclo de claves API individuales (emisión, hash, caducidad, entrega validada y rotación). No se generaron claves para simularlo.
-4. No están implementadas escrituras, adjuntos, aprobaciones, exportaciones sensibles, idempotencia transaccional ni confirmaciones críticas. Permanecen fuera del catálogo.
-5. El límite de 60 solicitudes/minuto/usuario es **por instancia** y acota memoria. No es rate limiting distribuido; requiere control global en plataforma o persistencia atómica antes de habilitación general.
-6. La auditoría actual cubre ejecuciones del servicio y revocaciones; no contabiliza todos los rechazos del protocolo/autenticación ni descubrimiento de herramientas. El dashboard agregado y la retención de logs quedan pendientes.
-7. Falta el piloto real en Claude/ChatGPT, revisión de tratamiento de datos y pruebas con cuentas de ensayo de los seis perfiles. No se realizaron pruebas con datos personales reales.
-8. `npm audit` sobre el lockfile heredado reportó 17 avisos (7 moderados, 8 altos, 2 críticos), incluidos Vitest/Vite y xlsx. No se ejecutó una actualización masiva que altere el proyecto. Revisar exposición y actualizaciones antes de publicar.
+Integraciones está disponible en escritorio y móvil. Incluye conexiones/revocación, perfiles, configuraciones por operación/campo, claves/rotación/revocación, actividad real y guía de conexión. La actividad muestra hasta 100 eventos; las conexiones hasta 50; no son conteos globales ni un indicador online. Los no administradores solo ven claves, conexiones y actividad propias. No hay KPIs simulados.
 
-## Pruebas realizadas
+Las consultas y escrituras pasan por un contador atómico compartido de 60 operaciones/minuto/usuario; existe además una defensa de ráfagas por instancia. Las escrituras, idempotencia y auditoría se confirman juntas: si falla la auditoría, no se persiste el cambio. El log contiene identidad, canal, operación, resultado e ID de solicitud, nunca parámetros, filas devueltas o secretos. La auditoría histórica de la aplicación tiene su propia política de lectura; no se amplía para esta interfaz.
 
-- Línea base: seis pruebas MCP/OAuth existentes correctas antes del cambio.
-- `npm run test:mcp`: 15 pruebas correctas. Flujo HTTP MCP/OAuth con SDK real, clientes públicos y confidenciales, PKCE, audiencia, un solo uso, refresh, revocación, aislamiento por sede/módulo, usuario eliminado/bloqueado, reducción de permisos, REST con JWT del usuario, fallo de auditoría y límites. Supabase simulado y SQL OAuth histórico verificado en PGlite; sin escrituras productivas.
-- Vitest: 37 pruebas correctas en acceso, sesión, consentimiento, Integraciones y atajos móviles. La revocación no se dispara sin confirmación de interfaz; los fallos de configuración no muestran métricas ficticias.
-- `npm run build`: correcto. Avisos de tamaño de chunks y externalización de `buffer` en docx.
-- `npm run lint`: cero errores, nueve advertencias en archivos existentes ajenos al cambio.
-- `git diff --check`: correcto.
+## SQL para revisión
 
-No son pruebas end-to-end de producción ni certificación visual en navegador. No se inició un servidor con credenciales productivas.
+Archivo completo: ../supabase/migrations/20261201013414_integrations_controlled_gateway.sql.
 
-## Publicación y reversión
+Efectos: esquema técnico privado; rol técnico con RLS; cinco configuraciones; extensión de perfil_permisos con validación de asignación; almacenamiento hash-only de claves; contador global; idempotencia; campos de consentimiento en grants existentes; RPCs privadas y wrappers limitados al backend; política de INSERT de auditoría limitada al actor y a eventos de integración. No elimina registros de negocio ni asigna permisos a personas reales. Escrituras inicialmente apagadas.
 
-1. Revisar este cambio y resolver los límites de autorización de MCP antes de habilitar nuevos departamentos. No habilitar el catálogo de escritura como atajo.
-2. Preparar entorno aislado de validación: no existe staging confirmado. La configuración de `npm run dev` normalmente apunta a producción.
-3. Usar el flujo del repositorio: rama `codex/*` → PR → checks → integración en main → despliegue autorizado. Confirmar equipo, proyecto, commit y variables de Vercel.
-4. REST necesita `INTEGRATIONS_REST_ENABLED=true` y `SUPABASE_PUBLISHABLE_KEY` (clave pública del proyecto); el valor por defecto es false. OAuth conserva sus variables actuales. Nunca usar prefijos VITE para secretos.
-5. Comprobar discovery, consentimiento, consultas acotadas, revocación desde Fly Gestión y rechazo posterior del acceso/refresh. Completar pilotos por plataforma sin atribuir compatibilidad por pruebas de SDK solamente.
-6. Reversión: desactivar `INTEGRATIONS_REST_ENABLED` para la API nueva; revertir el commit de aplicación si es necesario. No hay nuevas migraciones que deshacer. Las revocaciones ya efectuadas siguen vigentes y no se deben anular para volver a una versión previa.
+AGENTS.md §0.3 exige mostrar este SQL y recibir confirmación explícita antes de aplicarlo a producción. No ejecutar db push ni aplicar migraciones pendientes del repositorio de forma masiva. El proyecto permitido es mixyhfdlzjarvszinytk.
 
-No se aplicó SQL de seguridad. Cualquier ampliación posterior de GRANT/RLS requiere un archivo revisable y la aprobación prevista en `AGENTS.md` §0.3.
+## Validación y pendientes de activación
 
-## Referencias oficiales consultadas
+Las pruebas incluyen el SDK MCP por HTTP, OAuth, PKCE, scopes, revocación, seis perfiles, campos/categorías/sedes, prohibición de autoasignación, claves cifradas, idempotencia, rollback por fallo de auditoría, rate limit compartido y REST→PostgreSQL aislado. Las tablas de prueba usan los tipos de columnas relevados y datos sintéticos; no son una copia de todos los triggers/políticas productivos.
 
-- [Supabase changelog](https://supabase.com/changelog.md).
-- [Supabase Auth getUser](https://supabase.com/docs/reference/javascript/auth-getuser).
-- [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
-- [MCP Authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization).
-- [Claude remote MCP](https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers).
-- [OpenAI autenticación de integraciones](https://developers.openai.com/plugins/build/auth).
+Antes de habilitar uso real:
 
-Las condiciones de plan y habilitación organizacional se deben verificar en la cuenta que ejecutará el piloto. La configuración de estas plataformas no sustituye la autorización de Fly Gestión.
+1. Revisar/aprobar el SQL; validar el conjunto contra una base de ensayo que reproduzca los triggers/políticas existentes. No hay staging confirmado actualmente.
+2. Confirmar el equipo/proyecto de Vercel y su commit; el conector disponible no pudo acceder al equipo histórico. No se afirma que el despliegue vigente coincida con GitHub.
+3. PR y checks desde codex/integraciones-api-mcp; integrar antes de desplegar según AGENTS.md. No publicar desde una rama de respaldo.
+4. Configurar secretos solo backend y techo de sedes; mantener escrituras apagadas. Asignar cada perfil desde otra cuenta administrativa.
+5. Completar consentimiento, consulta y revocación en Claude y ChatGPT con cuentas de ensayo. Después validar escrituras ordinarias; no activar operaciones críticas que no existen en el catálogo.
+
+Quedan fuera de este catálogo inicial: adjuntos, exportaciones sensibles, aprobaciones y borrados, cobertura completa de todos los módulos, cuotas globales para registro OAuth/administración y retención automática de idempotencia/auditoría. No se anuncia soporte de esos flujos. El lockfile heredado tuvo 17 avisos de npm audit; revisar dependencias/exposición antes de publicar sin realizar actualizaciones masivas ajenas al cambio.
+
+Reversión operativa: deshabilitar Integraciones en settings, apagar INTEGRATIONS_REST_ENABLED y MCP_OAUTH_ENABLED. No volver al antiguo lector privilegiado de MCP. Conservar historial, claves revocadas y asignaciones para investigación; no borrar tablas como mecanismo de rollback.
+
+## Resultado de validación local (2026-12-01)
+
+- Vitest completo con dos workers: 159 archivos, 572 pruebas correctas; una prueba live omitida por diseño.
+- La primera ejecución sin limitar workers agotó tiempos en tres pruebas y comunicación entre workers. La repetición completa con menor concurrencia pasó, sin cambiar assertions ni ampliar timeouts.
+- npm run test:mcp: 24 pruebas correctas, incluidas siete pruebas del gateway sobre PGlite.
+- Repetición final de pantallas Integraciones/Administración y consentimiento: seis pruebas correctas.
+- Verificaciones existentes de accesos V1.1/FA global, pases, Seguridad/Edge y QR comedor: correctas.
+- Build: correcto. Lint del proyecto: cero errores, nueve advertencias preexistentes. Lint final de los archivos de esta implementación: sin observaciones.
+- git diff --check: correcto. GitHub origin/main continúa en 605a9c9 después del fetch de comprobación.
+- Vercel: consulta al equipo histórico rechazada con 403; authorize_team_access devolvió 404 Team not found. No se pudo obtener un enlace de autorización válido ni comprobar producción.
+
+Estas verificaciones usan datos sintéticos y no son un piloto real en Claude/ChatGPT ni una certificación visual en navegador. No se generaron credenciales utilizables en producción.
+
+## Fuentes oficiales consultadas
+
+- https://supabase.com/changelog.md
+- https://supabase.com/docs/guides/database/postgres/row-level-security
+- https://supabase.com/docs/reference/javascript/auth-getuser
+- https://modelcontextprotocol.io/specification/latest/basic/authorization
+- https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers
+- https://developers.openai.com/plugins/build/auth

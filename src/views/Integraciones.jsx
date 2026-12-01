@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import IntegrationAdministration from './IntegrationAdministration'
 import { supabase } from '../lib/supabase'
 
 const labels = { authorized: 'Autorización vigente', revoked: 'Revocada', expired: 'Vencida o sin completar' }
@@ -44,13 +45,14 @@ export default function Integraciones() {
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {data && <>
+      {data.actor_id && <IntegrationAdministration data={data} request={request} reload={load} />}
       <section className="glass rounded p-4 space-y-3">
         <h2 className="font-title">Conexiones IA</h2>
         <p>{data.enabled ? 'Tu cuenta está habilitada para consultas.' : 'Tu cuenta no está habilitada para nuevas conexiones. Podés revisar las autorizaciones existentes.'}</p>
         <label style={{ display: 'block' }}>URL del servidor MCP<input aria-label="URL del servidor MCP" className="input-dark" readOnly value={data.mcp_url} style={{ width: '100%' }} /></label>
         <button className="btn-ghost" onClick={copyUrl}>Copiar URL</button>
         <p>Consultas habilitadas: {data.tools.map(name => toolLabels[name] || name).join(', ') || 'ninguna'}.</p>
-        <p>Esta etapa permite consultas. Las escrituras y la emisión de claves API todavía no están habilitadas.</p>
+        <p>MCP permite las operaciones consentidas y autorizadas. Las claves API y las escrituras REST se administran por usuario y configuración.</p>
       </section>
       <section className="glass rounded p-4 space-y-3">
         <h2 className="font-title">Autorizaciones</h2>

@@ -1,0 +1,1149 @@
+{
+  "operations": [
+    {
+      "name": "get_auditorias",
+      "route": "auditorias",
+      "description": "Auditorías autorizadas",
+      "view": "calidadHub",
+      "domain": "calidad",
+      "table": "bitacora.auditorias_internas",
+      "columns": [
+        "id",
+        "codigo",
+        "sede_id",
+        "tipo_auditoria",
+        "origen",
+        "estado",
+        "fecha_auditoria",
+        "fecha_programada",
+        "porcentaje_cumplimiento",
+        "resultado",
+        "puntaje_obtenido",
+        "puntaje_maximo",
+        "resumen",
+        "conclusiones"
+      ],
+      "dateField": "fecha_auditoria",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "estado",
+        "campo_fecha"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "Programada",
+              "En curso",
+              "Finalizada",
+              "Cerrada",
+              "Cancelada"
+            ]
+          },
+          "campo_fecha": {
+            "default": "fecha_auditoria",
+            "type": "string",
+            "enum": [
+              "fecha_auditoria",
+              "fecha_programada"
+            ]
+          }
+        },
+        "required": [
+          "limite",
+          "offset",
+          "campo_fecha"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_capa_acciones",
+      "route": "acciones-capa",
+      "description": "Acciones correctivas y preventivas; Cerrado incluye Completada y Verificada",
+      "view": "capa",
+      "domain": "calidad",
+      "table": "bitacora.capa",
+      "columns": [
+        "id",
+        "codigo",
+        "sede_id",
+        "auditoria_codigo",
+        "tipo",
+        "descripcion",
+        "estado",
+        "fecha_limite",
+        "fecha_cierre",
+        "eficacia_verificada",
+        "created_at"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "estado",
+        "auditoria_codigo"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En curso",
+              "Cerrado"
+            ]
+          },
+          "auditoria_codigo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_registros_temperatura",
+      "route": "novedades-cadena-frio",
+      "description": "Novedades textuales de cadena de frío; no son mediciones de temperatura",
+      "view": "sedesHub",
+      "domain": "operaciones",
+      "table": "bitacora.registros",
+      "columns": [
+        "id",
+        "sede_id",
+        "sede_nombre",
+        "fecha_reporte",
+        "turno",
+        "estado_b",
+        "detalle_b"
+      ],
+      "dateField": "fecha_reporte",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "sector",
+        "camara"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "sector": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "camara": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_checklists",
+      "route": "checklists",
+      "description": "Checklists de apertura y cierre; resumen de la página consultada",
+      "view": "sedesHub",
+      "domain": "operaciones",
+      "table": "bitacora.checklists",
+      "columns": [
+        "id",
+        "sede_id",
+        "sede_nombre",
+        "tipo",
+        "turno",
+        "fecha",
+        "items_ok",
+        "items_total",
+        "observaciones"
+      ],
+      "dateField": "fecha",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "tipo",
+        "periodo"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "apertura",
+              "cierre"
+            ]
+          },
+          "periodo": {
+            "default": "diario",
+            "type": "string",
+            "enum": [
+              "diario",
+              "semanal"
+            ]
+          }
+        },
+        "required": [
+          "limite",
+          "offset",
+          "periodo"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_sedes",
+      "route": "sedes",
+      "description": "Sedes autorizadas",
+      "view": "sedesHub",
+      "domain": "operaciones",
+      "table": "bitacora.sedes",
+      "columns": [
+        "id",
+        "nombre",
+        "tipo",
+        "activa"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_tareas",
+      "route": "tareas",
+      "description": "Tareas autorizadas del área y sedes asignadas",
+      "view": "tareas",
+      "domain": "tareas",
+      "table": "bitacora.tareas",
+      "columns": [
+        "id",
+        "sede_id",
+        "titulo",
+        "descripcion",
+        "categoria",
+        "estado",
+        "prioridad",
+        "fecha_limite",
+        "responsable_id",
+        "created_at",
+        "updated_at"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "estado"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En proceso",
+              "Resuelto",
+              "Cancelado"
+            ]
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_personal",
+      "route": "personal",
+      "description": "Personal operativo: identificación laboral mínima, sin DNI, remuneraciones ni datos médicos",
+      "view": "equipo",
+      "domain": "equipo",
+      "table": "equipo.personas",
+      "columns": [
+        "id",
+        "nombre",
+        "apellido",
+        "puesto",
+        "area",
+        "sede_ids",
+        "activo"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_activos",
+      "route": "activos",
+      "description": "Equipos y activos autorizados, sin documentos privados",
+      "view": "mntActivos",
+      "domain": "mantenimiento",
+      "table": "mantenimiento.activos",
+      "columns": [
+        "id",
+        "codigo_interno",
+        "tipo",
+        "nombre",
+        "marca",
+        "modelo",
+        "estado",
+        "sede_id",
+        "dominio",
+        "km_actual",
+        "km_lectura_fecha"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_mantenimiento",
+      "route": "mantenimiento",
+      "description": "Tickets de mantenimiento autorizados",
+      "view": "mntTickets",
+      "domain": "mantenimiento",
+      "table": "mantenimiento.tickets",
+      "columns": [
+        "id",
+        "numero",
+        "sede_id",
+        "tipo",
+        "activo_id",
+        "estado",
+        "descripcion",
+        "diagnostico",
+        "prioridad",
+        "created_at",
+        "updated_at"
+      ],
+      "dateField": "created_at",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset",
+        "estado"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "abierto",
+              "aprobado",
+              "en_progreso",
+              "resuelto",
+              "rechazado"
+            ]
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_no_conformidades",
+      "route": "no-conformidades",
+      "description": "No conformidades de las sedes autorizadas",
+      "view": "noConformidades",
+      "domain": "calidad",
+      "table": "bitacora.no_conformidades",
+      "columns": [
+        "id",
+        "codigo",
+        "sede_id",
+        "descripcion",
+        "categoria",
+        "estado",
+        "fecha_apertura",
+        "fecha_cierre",
+        "created_at"
+      ],
+      "dateField": "fecha_apertura",
+      "operation": "read",
+      "input_fields": [
+        "escala_id",
+        "desde",
+        "hasta",
+        "limite",
+        "offset"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "limite": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "limite",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "crear_tarea",
+      "route": "tareas",
+      "description": "Crear una tarea individual en una sede autorizada",
+      "view": "tareas",
+      "domain": "tareas",
+      "operation": "create",
+      "input_fields": [
+        "escala_id",
+        "titulo",
+        "descripcion",
+        "categoria",
+        "prioridad",
+        "fecha_limite",
+        "idempotency_key"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "titulo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "OTRA"
+            ]
+          },
+          "prioridad": {
+            "default": "Media",
+            "type": "string",
+            "enum": [
+              "Alta",
+              "Media",
+              "Baja"
+            ]
+          },
+          "fecha_limite": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Identificador único de la operación; reutilizar al reintentar la misma solicitud"
+          }
+        },
+        "required": [
+          "escala_id",
+          "titulo",
+          "categoria",
+          "prioridad",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "actualizar_tarea",
+      "route": "tareas",
+      "description": "Actualizar una tarea abierta; no permite cierres, cancelaciones ni cambios de sede",
+      "view": "tareas",
+      "domain": "tareas",
+      "operation": "update",
+      "input_fields": [
+        "id",
+        "escala_id",
+        "titulo",
+        "descripcion",
+        "prioridad",
+        "fecha_limite",
+        "estado",
+        "idempotency_key"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "titulo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "prioridad": {
+            "default": "Media",
+            "type": "string",
+            "enum": [
+              "Alta",
+              "Media",
+              "Baja"
+            ]
+          },
+          "fecha_limite": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En proceso"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Identificador único de la operación; reutilizar al reintentar la misma solicitud"
+          }
+        },
+        "required": [
+          "id",
+          "escala_id",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "crear_ticket",
+      "route": "mantenimiento",
+      "description": "Crear una solicitud individual de mantenimiento",
+      "view": "mntTickets",
+      "domain": "mantenimiento",
+      "operation": "create",
+      "action": "report",
+      "input_fields": [
+        "escala_id",
+        "descripcion",
+        "tipo",
+        "prioridad",
+        "activo_id",
+        "idempotency_key"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "tipo": {
+            "default": "correctivo",
+            "type": "string",
+            "enum": [
+              "correctivo",
+              "preventivo"
+            ]
+          },
+          "prioridad": {
+            "default": "media",
+            "type": "string",
+            "enum": [
+              "baja",
+              "media",
+              "alta",
+              "critica"
+            ]
+          },
+          "activo_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Identificador único de la operación; reutilizar al reintentar la misma solicitud"
+          }
+        },
+        "required": [
+          "escala_id",
+          "descripcion",
+          "tipo",
+          "prioridad",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "actualizar_ticket",
+      "route": "mantenimiento",
+      "description": "Actualizar diagnóstico/prioridad de un ticket abierto; no aprueba presupuestos ni cierra trabajos",
+      "view": "mntTickets",
+      "domain": "mantenimiento",
+      "operation": "update",
+      "input_fields": [
+        "id",
+        "escala_id",
+        "diagnostico",
+        "prioridad",
+        "idempotency_key"
+      ],
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "escala_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "diagnostico": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "prioridad": {
+            "default": "media",
+            "type": "string",
+            "enum": [
+              "baja",
+              "media",
+              "alta",
+              "critica"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Identificador único de la operación; reutilizar al reintentar la misma solicitud"
+          }
+        },
+        "required": [
+          "id",
+          "escala_id",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "configurations": [
+    {
+      "id": "integral",
+      "name": "Acceso Integral Multisede",
+      "department": "Dirección y Coordinación",
+      "operations": [
+        "get_auditorias",
+        "get_capa_acciones",
+        "get_registros_temperatura",
+        "get_checklists",
+        "get_sedes",
+        "get_tareas",
+        "get_personal",
+        "get_activos",
+        "get_mantenimiento",
+        "get_no_conformidades",
+        "crear_tarea",
+        "actualizar_tarea",
+        "crear_ticket",
+        "actualizar_ticket"
+      ],
+      "task_categories": null,
+      "enabled": true,
+      "writes_enabled": false,
+      "fields": {}
+    },
+    {
+      "id": "rrhh",
+      "name": "Recursos Humanos",
+      "department": "Recursos Humanos",
+      "operations": [
+        "get_sedes",
+        "get_personal",
+        "get_tareas",
+        "crear_tarea",
+        "actualizar_tarea"
+      ],
+      "task_categories": [
+        "G"
+      ],
+      "enabled": true,
+      "writes_enabled": false,
+      "fields": {}
+    },
+    {
+      "id": "mantenimiento",
+      "name": "Mantenimiento multisede",
+      "department": "Mantenimiento",
+      "operations": [
+        "get_sedes",
+        "get_activos",
+        "get_mantenimiento",
+        "get_tareas",
+        "crear_ticket",
+        "actualizar_ticket"
+      ],
+      "task_categories": [
+        "E"
+      ],
+      "enabled": true,
+      "writes_enabled": false,
+      "fields": {}
+    },
+    {
+      "id": "comedores",
+      "name": "Servicios asignados",
+      "department": "Comedores",
+      "operations": [
+        "get_sedes",
+        "get_personal",
+        "get_checklists",
+        "get_registros_temperatura",
+        "get_tareas",
+        "get_activos",
+        "get_mantenimiento",
+        "get_auditorias",
+        "crear_tarea",
+        "actualizar_tarea",
+        "crear_ticket"
+      ],
+      "task_categories": null,
+      "enabled": true,
+      "writes_enabled": false,
+      "fields": {}
+    },
+    {
+      "id": "calidad",
+      "name": "Calidad multisede",
+      "department": "Calidad",
+      "operations": [
+        "get_sedes",
+        "get_auditorias",
+        "get_capa_acciones",
+        "get_no_conformidades",
+        "get_registros_temperatura",
+        "get_checklists",
+        "get_tareas",
+        "crear_tarea",
+        "actualizar_tarea"
+      ],
+      "task_categories": [
+        "F"
+      ],
+      "enabled": true,
+      "writes_enabled": false,
+      "fields": {}
+    }
+  ]
+}

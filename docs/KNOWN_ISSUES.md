@@ -745,3 +745,10 @@ No se auditó línea por línea cada vista de escritorio/mobile para confirmar q
 - Verificación: AssetQrScannerModal retornaba antes de invocar getUserMedia al no existir BarcodeDetector. Pruebas reproducen solicitud sin ese API, lectura, permiso denegado, reintento y cierre mientras el permiso está pendiente.
 - Corrección: usar BrowserQRCodeReader de la dependencia existente, solicitar cámara y mostrar instrucciones específicas ante bloqueo, cámara ausente u ocupada. Botón para reintentar y limpieza del stream al cerrar.
 - Recomendación: verificar también permisos del sitio y del sistema operativo. La aplicación no puede forzar una nueva autorización si el navegador la bloqueó previamente.
+
+
+### Integraciones: lector privilegiado del piloto y activación pendiente (2026-12-01)
+- Severidad: alta antes de habilitar nuevos departamentos. El piloto MCP leía tablas con credencial privilegiada y filtros de aplicación; no aplicaba RLS del actor.
+- Corrección local: ambos transportes usan una RPC cerrada con ejecutor NOLOGIN/NOBYPASSRLS, propietario distinto de tablas y claims restauradas. No hay fallback a lecturas privilegiadas. Se verificaron denegaciones RLS con PostgreSQL aislado y datos sintéticos.
+- Activación pendiente: la migración de integraciones no fue aplicada; requiere revisión y aprobación de AGENTS.md §0.3. Los grants antiguos deben reconectarse. El conector Vercel no pudo acceder al equipo histórico; no se verificó el despliegue en servicio ni los pilotos reales Claude/ChatGPT.
+- Alcance: catálogo inicial de diez consultas/cuatro escrituras ordinarias; no cubre adjuntos, borrados, aprobaciones ni exportaciones sensibles. Ver INTEGRACIONES_RELEVAMIENTO.md.

@@ -1,5 +1,6 @@
 import { timingSafeEqual, randomUUID } from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
+import { CATALOG_BY_NAME } from '../integrations/catalog.js'
+import { createGatewayClient } from '../integrations/gateway.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createMcpServer } from './tools.js'
 import { createOAuthProvider, createOAuthStore, oauthConfig } from './oauth.js'
@@ -25,7 +26,7 @@ export function readOnlyFetch(fetchImpl = globalThis.fetch) {
   }
 }
 const respond = (res, status, message) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: message })) }
-export function createHandler({ env = process.env, oauthProviderFactory = config => createOAuthProvider(oauthConfig(env, config)), accessResolver = (config, owner) => createOAuthStore(config).access(owner, config.sedes), auditWriter = (config, event) => createOAuthStore(config).audit(event), limiter = createRateLimiter(), clientFactory = config => createClient(projectUrl, config.secret, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: readOnlyFetch() } }) } = {}) {
+export function createHandler({ env = process.env, oauthProviderFactory = config => createOAuthProvider(oauthConfig(env, config)), accessResolver = (config, owner) => createOAuthStore(config).access(owner, config.sedes), auditWriter = (config, event) => createOAuthStore(config).audit(event), limiter = createRateLimiter(), clientFactory = createGatewayClient } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     const requestId = randomUUID()
@@ -36,7 +37,7 @@ export function createHandler({ env = process.env, oauthProviderFactory = config
     const provided = Buffer.from(req.headers.authorization ?? ''), expected = Buffer.from(`Bearer ${config.token}`)
     let context = null
     if (config.token && provided.length === expected.length && timingSafeEqual(provided, expected)) {
-      try { context = await accessResolver(config, config.legacyOwnerId) } catch { return respond(res, 503, 'Authorization unavailable') }
+      try { context = await accessResolver(config, config.legacyOwnerId); if (context) context = { ...context, tools: context.tools.filter(name => CATALOG_BY_NAME.get(name)?.operation === 'read') } } catch { return respond(res, 503, 'Authorization unavailable') }
     }
     if (!context && env.MCP_OAUTH_ENABLED === 'true') {
       try {
@@ -65,7 +66,7 @@ export function createHandler({ env = process.env, oauthProviderFactory = config
     } catch { return respond(res, 400, 'Invalid JSON') }
     let server
     try {
-      server = createMcpServer(clientFactory(config), { ...context, audit: event => auditWriter(config, { ...event, userId: context.userId, requestId, channel: 'mcp' }) })
+      server = createMcpServer(clientFactory(config, context, requestId, 'mcp'), { ...context, audit: event => auditWriter(config, { ...event, userId: context.userId, requestId, channel: 'mcp' }) })
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
       res.on('close', () => { void server.close().catch(() => {}) })
       await server.connect(transport)

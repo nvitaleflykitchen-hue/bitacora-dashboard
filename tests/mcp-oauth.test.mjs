@@ -84,7 +84,7 @@ for (const tokenAuth of ['client_secret_post', 'none']) test(`OAuth HTTP (${toke
   assert.equal(initialize.status, 200)
   assert.equal((await initialize.json()).result.serverInfo.name, 'fly-gestion')
   assert.deepEqual((await createOAuthProvider({ ...config, sedes: [19] }, store).verifyAccessToken(tokens.access_token)).extra.sedes, [19])
-  await assert.rejects(() => createOAuthProvider({ ...config, owners: [] }, store).verifyAccessToken(tokens.access_token))
+  await assert.rejects(() => createOAuthProvider({ ...config, owners: ['unassigned-other-owner'] }, store).verifyAccessToken(tokens.access_token))
   // Existing grants are constrained again on every use, not only at consent.
   const originalAccess = store.access
   store.access = async () => null
@@ -111,12 +111,38 @@ for (const tokenAuth of ['client_secret_post', 'none']) test(`OAuth HTTP (${toke
   assert.equal(new URL((await denied.json()).redirect_url).searchParams.get('error'), 'access_denied')
 })
 
-test('OAuth metadata encryption detects tampering and missing owner configuration', () => {
+test('OAuth metadata encryption detects tampering and missing encryption configuration', () => {
   const config = oauthConfig(environment, readConfig(environment))
   const encrypted = encryptClient({ client_secret: 'sensitive' }, config.encryptionKey)
   assert.equal(decryptClient(encrypted, config.encryptionKey).client_secret, 'sensitive')
   assert.throws(() => decryptClient(encrypted, Buffer.alloc(32, 2)))
-  assert.throws(() => oauthConfig({ ...environment, MCP_OAUTH_OWNER_IDS: '' }, readConfig(environment)))
+  assert.throws(() => oauthConfig({ ...environment, MCP_OAUTH_ENCRYPTION_KEY: '' }, readConfig(environment)))
+})
+
+test('write consent is explicit, frozen to current operations and cannot expand on refresh', async () => {
+  const config=oauthConfig(environment,readConfig(environment)),store=memoryStore()
+  store.access=async(userId,sedes)=>({userId,sedes,tools:['get_checklists','crear_tarea']})
+  const provider=createOAuthProvider(config,store)
+  const client={client_id:owner,redirect_uris:['https://example.com/callback'],scope:'mcp:read mcp:write'}
+  await provider.clientsStore.registerClient(client)
+  const verifier='b'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url')
+  async function connect(scopes) {
+    let url
+    await provider.authorize(client,{scopes,redirectUri:client.redirect_uris[0],codeChallenge:challenge,resource:config.url}, {redirect:value=>{url=value}})
+    const handle=new URL(url).searchParams.get('request')
+    assert.equal((await provider.consentDetails(handle)).scope,scopes.join(' '))
+    const approved=await provider.consent(handle,'fixture-fly-session',true)
+    return provider.exchangeAuthorizationCode(client,new URL(approved.redirect_url).searchParams.get('code'),verifier,client.redirect_uris[0],config.url)
+  }
+  const read=await connect(['mcp:read'])
+  assert.deepEqual((await provider.verifyAccessToken(read.access_token)).extra.tools,['get_checklists'])
+  await assert.rejects(()=>provider.exchangeRefreshToken(client,read.refresh_token,['mcp:read','mcp:write']))
+  const write=await connect(['mcp:read','mcp:write'])
+  assert.ok((await provider.verifyAccessToken(write.access_token)).extra.tools.includes('crear_tarea'))
+  store.access=async(userId,sedes)=>({userId,sedes,tools:['get_checklists','crear_tarea','actualizar_tarea']})
+  assert.ok(!(await provider.verifyAccessToken(write.access_token)).extra.tools.includes('actualizar_tarea'))
+  const narrowed=await provider.exchangeRefreshToken(client,write.refresh_token,['mcp:read'])
+  assert.deepEqual((await provider.verifyAccessToken(narrowed.access_token)).extra.tools,['get_checklists'])
 })
 
 test('proposed OAuth SQL: only service_role can read/write state; conditional consumption is one-use', async () => {
