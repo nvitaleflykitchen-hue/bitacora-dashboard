@@ -152,3 +152,8 @@ Verificaciones posteriores: cinco configuraciones y catorce operaciones; writes_
 El archivo local conserva el identificador de creación 20261201013414, mientras el servicio registró 20261201094302. No ejecutar db push indiscriminado ni repetir este SQL: conciliar el historial antes de futuras operaciones CLI.
 
 Pendiente fuera de esta migración: publicación del código, acceso al equipo Vercel, asignaciones desde una cuenta administrativa y pilotos reales de Claude/ChatGPT. No se habilitaron escrituras.
+
+
+## Publicación mediante GitHub
+
+PR #216: despliegue automático desde GitHub. vercel.json activa INTEGRATIONS_REST_ENABLED como configuración no secreta; la autorización individual, las asignaciones y las dos barreras de escritura siguen vigentes. Las escrituras permanecen apagadas en Supabase.
