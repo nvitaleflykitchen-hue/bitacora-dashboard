@@ -20,7 +20,7 @@ export function createOAuthApp(env = process.env, injectedProvider) {
   app.use(express.json({ limit: '32kb' }), express.urlencoded({ extended: false, limit: '32kb' }))
   app.get('/api/mcp-consent', async (req, res) => {
     try { res.json(await provider.consentDetails(req.query.request)) }
-    catch { res.status(400).json({ error: 'Solicitud vencida o no disponible. Volvé a iniciar la conexión desde Gemini.' }) }
+    catch { res.status(400).json({ error: 'Solicitud vencida o no disponible. Volvé a iniciar la conexión desde tu asistente.' }) }
   })
   app.post('/api/mcp-consent', async (req, res) => {
     if (req.headers.origin !== config.url.origin || typeof req.body?.approve !== 'boolean') return res.status(403).json({ error: 'Solicitud no permitida' })

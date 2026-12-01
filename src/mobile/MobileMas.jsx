@@ -6,6 +6,7 @@ import { useBackHandler } from '../lib/backStack'
 import { clearMobileRecents, loadMobileShortcuts, recordMobileRecent, saveMobileShortcuts, toggleMobileFavorite } from '../lib/mobileShortcuts'
 
 const MobileCapa = lazy(() => import('./MobileCapa'))
+const Integraciones = lazy(() => import('../views/Integraciones'))
 const Kiosco = lazy(() => import('../views/Kiosco'))
 const MobilePersonal = lazy(() => import('./MobilePersonal'))
 const MobileMantenimiento = lazy(() => import('./MobileMantenimiento'))
@@ -22,6 +23,7 @@ const AuditoriasInternas = lazy(() => import('../views/AuditoriasInternas'))
 const Capacitaciones = lazy(() => import('../views/Capacitaciones'))
 
 const MODULES = [
+  { key:'integraciones', label:'Integraciones', sub:'Conexiones y autorizaciones individuales', icon:ClipboardList, view:'integraciones' },
   { key:'kiosco', label:'Kiosco', sub:'Vender, reponer, inventariar y consultar stock', icon:ClipboardList, view:'kiosco' },
   { key:'escalamientos', label:'Escalamientos', sub:'Casos que requieren seguimiento', icon:ClipboardCheck, view:'escalamientos' },
   { key:'checklist', label:'Checklist', sub:'Controles operativos de la sede', icon:ClipboardList, view:'inicio' },
@@ -42,7 +44,7 @@ const MODULES = [
 const MODULE_GROUPS = ['Trabajo diario', 'Gestión', 'Información y cuenta']
 const moduleGroup = key => {
   if (['escalamientos', 'checklist', 'compras'].includes(key)) return 'Trabajo diario'
-  if (['tablon', 'actualizaciones', 'contactos'].includes(key)) return 'Información y cuenta'
+  if (['tablon', 'actualizaciones', 'contactos', 'integraciones'].includes(key)) return 'Información y cuenta'
   return 'Gestión'
 }
 
@@ -89,7 +91,7 @@ export default function MobileMas({ initialModule = null, userId = null, focusCo
     canAccessView(rol, mod.view, perfil) &&
     (rol !== 'deposito' || mod.key === 'kiosco') &&
     (mod.key !== 'checklist' || rol !== 'consultor') &&
-    (rol !== 'mnt_editor' || ['mantenimiento', 'actualizaciones', 'contactos'].includes(mod.key))
+    (rol !== 'mnt_editor' || ['mantenimiento', 'actualizaciones', 'contactos', 'integraciones'].includes(mod.key))
   ), [rol, perfil])
   const allowedKeys = useMemo(() => visibleModules.map(mod => mod.key), [visibleModules])
   const [shortcuts, setShortcuts] = useState(() => loadMobileShortcuts(userId, allowedKeys))
@@ -130,6 +132,7 @@ export default function MobileMas({ initialModule = null, userId = null, focusCo
         <div style={{ flex:1, minHeight:0 }}>
           <Suspense fallback={<div style={{ minHeight:160, display:'grid', placeItems:'center', color:'var(--text-dim)', fontSize:'.8rem' }}>Cargando módulo…</div>}>
           {mod.key === 'kiosco' && <Kiosco />}
+          {mod.key === 'integraciones' && <div className="mobile-scroll" style={{ height:'100%', overflowY:'auto' }}><Integraciones /></div>}
           {mod.key === 'calidad' && <MobileCapa />}
           {mod.key === 'inocuidad' && <FoodAudits onOpenTab={() => openModule('auditorias')} />}
           {mod.key === 'auditorias' && <AuditoriasInternas mobile />}

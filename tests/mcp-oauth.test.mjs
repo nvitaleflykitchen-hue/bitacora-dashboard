@@ -14,6 +14,7 @@ function memoryStore() {
   const clients = new Map(), grants = []
   return {
     clients, grants,
+    access: async (userId, sedes) => ({ userId, role: 'admin', sedes, tools: ['get_auditorias', 'get_capa_acciones', 'get_registros_temperatura', 'get_checklists'] }),
     getClient: async id => clients.get(id), putClient: async row => clients.set(row.id, row), recentClients: async () => clients.size,
     insertGrant: async row => grants.push(structuredClone(row)),
     find: async (column, hash) => structuredClone(grants.find(row => row[column] === hash && !row.revoked_at) ?? null),
@@ -27,7 +28,7 @@ function memoryStore() {
   }
 }
 
-test('OAuth HTTP: discovery, registration, consent, PKCE, audience, one-use codes, refresh and revocation', async t => {
+for (const tokenAuth of ['client_secret_post', 'none']) test(`OAuth HTTP (${tokenAuth}): discovery, consent, PKCE, audience, refresh and revocation`, async t => {
   const env = { ...environment }, store = memoryStore()
   let app, handler
   const server = createServer((req, res) => req.url === '/api/mcp' ? handler(req, res) : app(req, res))
@@ -48,10 +49,10 @@ test('OAuth HTTP: discovery, registration, consent, PKCE, audience, one-use code
   const prm = await (await fetch(`${origin}/.well-known/oauth-protected-resource/api/mcp`)).json()
   assert.equal(prm.resource, env.MCP_PUBLIC_URL)
   assert.equal((await jsonPost('/register', { redirect_uris: ['http://evil.example/callback'] })).status, 400)
-  const registration = await jsonPost('/register', { client_name: 'Gemini test fixture', redirect_uris: ['https://gemini.google.com/test-callback'], token_endpoint_auth_method: 'client_secret_post', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: 'mcp:read' })
+  const registration = await jsonPost('/register', { client_name: 'Gemini test fixture', redirect_uris: ['https://gemini.google.com/test-callback'], token_endpoint_auth_method: tokenAuth, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: 'mcp:read' })
   assert.equal(registration.status, 201)
   const client = await registration.json()
-  assert.ok(client.client_secret)
+  if (tokenAuth === 'client_secret_post') assert.ok(client.client_secret)
   assert.ok(!JSON.stringify([...store.clients.values()]).includes(client.client_secret))
   const verifier = 'a'.repeat(64), challenge = createHash('sha256').update(verifier).digest('base64url')
   const params = { client_id: client.client_id, redirect_uri: client.redirect_uris[0], response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 'original-state', resource: env.MCP_PUBLIC_URL, scope: 'mcp:read' }
@@ -71,7 +72,7 @@ test('OAuth HTTP: discovery, registration, consent, PKCE, audience, one-use code
   const callback = new URL((await consent.json()).redirect_url), code = callback.searchParams.get('code')
   assert.equal(callback.searchParams.get('state'), 'original-state')
   assert.equal((await jsonPost('/api/mcp-consent', { request: handle, approve: true }, { Origin: origin, Authorization: 'Bearer fixture-fly-session' })).status, 400)
-  const exchange = { grant_type: 'authorization_code', client_id: client.client_id, client_secret: client.client_secret, code, redirect_uri: params.redirect_uri, code_verifier: verifier, resource: env.MCP_PUBLIC_URL }
+  const exchange = { grant_type: 'authorization_code', client_id: client.client_id, ...(client.client_secret ? { client_secret: client.client_secret } : {}), code, redirect_uri: params.redirect_uri, code_verifier: verifier, resource: env.MCP_PUBLIC_URL }
   assert.equal((await tokenPost({ ...exchange, code_verifier: 'wrong' })).status, 400)
   assert.equal((await tokenPost({ ...exchange, redirect_uri: 'https://evil.example/callback' })).status, 400)
   const attempts = await Promise.all([tokenPost(exchange), tokenPost(exchange)])
@@ -84,14 +85,25 @@ test('OAuth HTTP: discovery, registration, consent, PKCE, audience, one-use code
   assert.equal((await initialize.json()).result.serverInfo.name, 'fly-gestion')
   assert.deepEqual((await createOAuthProvider({ ...config, sedes: [19] }, store).verifyAccessToken(tokens.access_token)).extra.sedes, [19])
   await assert.rejects(() => createOAuthProvider({ ...config, owners: [] }, store).verifyAccessToken(tokens.access_token))
-  const refresh = { grant_type: 'refresh_token', client_id: client.client_id, client_secret: client.client_secret, refresh_token: tokens.refresh_token, resource: env.MCP_PUBLIC_URL }
+  // Existing grants are constrained again on every use, not only at consent.
+  const originalAccess = store.access
+  store.access = async () => null
+  await assert.rejects(() => provider.verifyAccessToken(tokens.access_token))
+  await assert.rejects(() => provider.exchangeRefreshToken(client, tokens.refresh_token))
+  store.access = async userId => ({ userId, role: 'encargado', sedes: [19], tools: ['get_checklists'] })
+  const narrowed = await provider.verifyAccessToken(tokens.access_token)
+  assert.deepEqual(narrowed.extra.sedes, [19])
+  assert.deepEqual(narrowed.extra.tools, ['get_checklists'])
+  assert.equal(narrowed.extra.userId, owner)
+  store.access = originalAccess
+  const refresh = { grant_type: 'refresh_token', client_id: client.client_id, ...(client.client_secret ? { client_secret: client.client_secret } : {}), refresh_token: tokens.refresh_token, resource: env.MCP_PUBLIC_URL }
   assert.equal((await tokenPost({ ...refresh, scope: 'write' })).status, 400)
   const refreshed = await (await tokenPost(refresh)).json()
   assert.ok(refreshed.access_token)
   assert.equal((await tokenPost(refresh)).status, 400)
   await assert.rejects(() => provider.verifyAccessToken(tokens.access_token))
   assert.ok(await provider.verifyAccessToken(refreshed.access_token))
-  const revoked = await fetch(`${origin}/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: client.client_id, client_secret: client.client_secret, token: refreshed.refresh_token }) })
+  const revoked = await fetch(`${origin}/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: client.client_id, ...(client.client_secret ? { client_secret: client.client_secret } : {}), token: refreshed.refresh_token }) })
   assert.equal(revoked.status, 200)
   await assert.rejects(() => provider.verifyAccessToken(refreshed.access_token))
   const deniedAuth = await authorize({}), deniedHandle = new URL(deniedAuth.headers.get('location')).searchParams.get('request')

@@ -1,5 +1,16 @@
 export const ROLES = ['admin', 'editor', 'consultor', 'grupo', 'encargado', 'sede', 'deposito', 'operario', 'flota', 'mnt_editor', 'seguridad']
 
+// null denotes global application scope; [] denies unconfigured assignments.
+// Shared by the session UI and backend integrations.
+export function getAssignedSedeIds(profile, groupSedes = []) {
+  if (profile?.activo !== true) return []
+  if (['admin', 'editor', 'consultor', 'flota'].includes(profile.rol)) return null
+  const validIds = ids => [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter(id => Number.isSafeInteger(id) && id > 0))]
+  if (profile.rol === 'grupo') return profile.grupo_id ? validIds(groupSedes) : []
+  if (['deposito', 'encargado', 'sede', 'operario', 'mnt_editor', 'seguridad'].includes(profile.rol)) return validIds(profile.sede_ids)
+  return []
+}
+
 export const ROLE_LABELS = {
   admin: 'Administrador',
   editor: 'Editor',
@@ -218,6 +229,7 @@ const VIEW_ROLES = {
 }
 
 export function canAccessView(rol, view, perfil = null) {
+  if (view === 'integraciones') return ALL_OPERATIONAL_ROLES.has(rol)
   if (rol === 'seguridad') return view === 'seguridad'
   if (isSafetyOnlyProfile(perfil)) return SAFETY_ONLY_VIEWS.has(view)
   if (isQualityOnlyProfile(perfil)) return QUALITY_ONLY_VIEWS.has(view)

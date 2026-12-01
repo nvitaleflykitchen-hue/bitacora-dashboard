@@ -40,9 +40,9 @@ function Consent() {
     {details && <>
       <h2>{details.client_name}</h2>
       <p>Destino de la conexión: <strong>{details.redirect_origin}</strong>. El nombre lo informa la aplicación solicitante; verificá que sea la conexión que acabás de iniciar.</p>
-      <p>Permitirá consultar auditorías, acciones CAPA, novedades de cadena de frío y checklists de las sedes autorizadas: {details.sede_ids.join(', ')}.</p>
+      <p>Permitirá consultar auditorías, acciones CAPA, novedades de cadena de frío y checklists con un alcance máximo solicitado de sedes: {details.sede_ids.join(', ')}.</p>
       <p>Acceso de solo lectura durante un máximo de 30 días. No permite editar ni borrar registros. No comparte tu contraseña ni la clave de Supabase.</p>
-      <p>Podés revocarlo desvinculando la app en Gemini o solicitando al administrador que retire tu autorización MCP.</p>
+      <p>El servidor limita cada consulta a tus permisos y sedes vigentes. Podés revocar la conexión desde tu asistente o solicitar a Administración que retire tu autorización MCP.</p>
       <div style={{ display: 'flex', gap: 16, marginTop: 24 }}>
         <button type="button" className="btn" disabled={busy} onClick={() => decide(false)}>Cancelar conexión</button>
         <button type="button" className="btn-primary" disabled={busy} onClick={() => decide(true)}>{busy ? 'Procesando…' : 'Autorizar consultas'}</button>

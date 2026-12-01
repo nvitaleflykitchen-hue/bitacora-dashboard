@@ -8,6 +8,7 @@ import {
   getNavSection,
   getPrimaryNav,
   isQualityOnlyProfile,
+  canAccessView,
 } from '../lib/access'
 import {
   LayoutDashboard, Building2, AlertTriangle,
@@ -192,9 +193,11 @@ export default function Sidebar({ activeView, onNavigate, onNuevoReporte }) {
             <NavItem id="usuarios"  label="Usuarios"     icon={Users}  active={activeView==='usuarios'}  onClick={nav} />
             <NavItem id="auditoria" label="Trazabilidad" icon={Shield} active={activeView==='auditoria'} onClick={nav} />
             <NavItem id="accesosApp" label="Accesos" icon={Activity} active={activeView==='accesosApp'} onClick={nav} />
+            <NavItem id="integraciones" label="Integraciones" icon={KeyRound} active={activeView==='integraciones'} onClick={nav} />
           </>
         )}
 
+        {!isAdmin && canAccessView(rol, 'integraciones', perfil) && <NavItem id="integraciones" label="Mis integraciones" icon={KeyRound} active={activeView==='integraciones'} onClick={nav} />}
       </nav>
 
       {/* Footer */}

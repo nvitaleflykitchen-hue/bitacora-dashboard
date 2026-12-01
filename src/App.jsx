@@ -41,6 +41,7 @@ const IdHub = lazy(() => import('./views/id/IdHub'))
 const Indicadores = lazy(() => import('./views/Indicadores'))
 const Tareas = lazy(() => import('./views/Tareas'))
 const Usuarios = lazy(() => import('./views/Usuarios'))
+const Integraciones = lazy(() => import('./views/Integraciones'))
 const MntDashboard = lazy(() => import('./views/mantenimiento/MntDashboard'))
 const MntTickets = lazy(() => import('./views/mantenimiento/MntTickets'))
 const MntActivos = lazy(() => import('./views/mantenimiento/MntActivos'))
@@ -91,6 +92,7 @@ const ALL_VIEWS = {
   indicadores:     Indicadores,
   tareas:          Tareas,
   usuarios:        Usuarios,
+  integraciones:   Integraciones,
   mntDashboard:    MntDashboard,
   mntTickets:      MntTickets,
   mntActivos:      MntActivos,

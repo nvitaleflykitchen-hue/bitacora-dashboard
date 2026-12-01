@@ -1,5 +1,18 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## Integraciones MCP: autorización del piloto y RLS (2026-11-30)
+
+- **Severidad:** alta. El piloto MCP consulta negocio con clave privilegiada y filtro por sede. El listado de propietarios de OAuth no equivale a los permisos efectivos del perfil ni a las políticas específicas de cada registro.
+- **Verificación:** inspección de `server/mcp/handler.js`, `oauth.js`, permisos y catálogos de Supabase de solo lectura. Las tablas OAuth no tienen grants directos anon/authenticated; la política `seguridad_solo_rpc` es restrictiva. No se probaron escrituras productivas.
+- **Mitigación local:** se revalidan identidad Auth, estado, módulos y asignaciones en cada solicitud/canje; token estático apagado por defecto; auditoría mínima y revocación desde la app. REST nueva usa JWT del usuario y conserva RLS.
+- **Pendiente:** MCP aún no ejecuta sus consultas de negocio bajo RLS del usuario; resolver antes de ampliar el piloto. La matriz departamental, claves API y rate limit distribuido no están implementados. Detalles en `INTEGRACIONES_RELEVAMIENTO.md`.
+
+## Dependencias heredadas: revisión antes de publicar Integraciones (2026-11-30)
+
+- **Severidad:** pendiente de evaluación de exposición; npm reporta dos avisos críticos y ocho altos.
+- **Verificación:** `npm ci --ignore-scripts` usando el lockfile existente y `npm audit --json`: 17 avisos, incluidos `vitest`, `vite` y `xlsx`. No se agregaron dependencias.
+- **Recomendación:** revisar avisos y actualizar con pruebas en un cambio delimitado; no ejecutar `npm audit fix --force` sobre la aplicación sin evaluación.
+
 ## Tickets de checklist: concurrencia al reutilizar (2026-11-18)
 
 - **Severidad:** media. La consulta de ticket pendiente y su creación/ampliación usan las API existentes en dos pasos. Dos operadores simultáneos pueden duplicar tickets o perder una ampliación concurrente del diagnóstico.

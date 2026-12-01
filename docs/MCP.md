@@ -1,5 +1,15 @@
 # Conector MCP de Fly Gestión
 
+## Cambio en desarrollo — 2026-11-30
+
+Ver [relevamiento, implementación y límites de Integraciones](./INTEGRACIONES_RELEVAMIENTO.md). Esta rama agrega revalidación del perfil en cada solicitud, capa de consultas compartida, REST con sesión individual y RLS, auditoría mínima, y consulta/revocación de grants desde escritorio y móvil. No está desplegada ni completa el sistema departamental solicitado.
+
+El token estático descrito en las instrucciones históricas de abajo ahora está **apagado por defecto**. Solo funciona con `MCP_ALLOW_LEGACY_TOKEN=true` y un `MCP_LEGACY_OWNER_ID` válido con permisos vigentes. `MCP_AUTH_TOKEN` ya no es obligatorio para OAuth. No distribuirlo como credencial departamental. La nueva REST requiere `INTEGRATIONS_REST_ENABLED=true` y `SUPABASE_PUBLISHABLE_KEY`; no acepta el token MCP como sesión REST.
+
+El backend consulta la identidad Auth y el perfil activo; un propietario configurado sin perfil/permisos vigentes ya no puede usar su grant. Las sedes consentidas se intersectan con las asignaciones actuales. La pantalla Integraciones permite revocar sin entrar al asistente externo. El cliente de datos del MCP aún conserva la limitación de omitir RLS; no ampliar el piloto departamental hasta resolverla.
+
+Las secciones restantes documentan el piloto previo de Gemini y sus fuentes; no constituyen una validación real de Claude/ChatGPT ni del despliegue de esta rama.
+
 `api/mcp.js` expone `/api/mcp` como función Node del proyecto Vite existente. Usa el SDK oficial MCP con Streamable HTTP sin sesiones y respuestas JSON. POST soporta initialize, notifications/initialized, tools/list y tools/call. GET y DELETE devuelven 405 deliberadamente: no hay stream SSE independiente ni sesiones que eliminar. No requiere Next.js.
 
 ## Configuración y alcance
