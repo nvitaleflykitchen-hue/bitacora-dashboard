@@ -5,7 +5,7 @@ Rama: codex/integraciones-api-mcp. Carpeta: Fly-Gestion-integraciones en el Escr
 
 ## Estado
 
-Código desarrollado y SQL probado en PostgreSQL aislado (PGlite). **No aplicado a producción, sin credenciales reales ni despliegue.** La activación requiere la migración revisada, una prueba de infraestructura y los pilotos reales de Claude/ChatGPT. No equivale a aceptación completa de todos los módulos de Fly Gestión.
+Código desarrollado y SQL probado en PostgreSQL aislado (PGlite). **Migración aplicada con autorización explícita a cerdova-db, versión remota 20261201094302. Escrituras deshabilitadas; sin credenciales ni asignaciones reales. La aplicación aún no fue desplegada.** La activación requiere publicar el código y completar los pilotos reales de Claude/ChatGPT. No equivale a aceptación completa de todos los módulos de Fly Gestión.
 
 ## Relevamiento verificado
 
@@ -141,3 +141,14 @@ grant fly_integrations_executor to postgres with inherit false, set true;
 -- Transferencias de propiedad ya previstas en la migración.
 revoke fly_integrations_executor from postgres;
 ```
+
+
+## Aplicación confirmada (2026-12-01)
+
+Tras la autorización adicional del usuario, se aplicó integrations_controlled_gateway al proyecto mixyhfdlzjarvszinytk. Versión remota: 20261201094302. Se ajustó el orden de GRANT/transferencia de propiedad para el usuario no superusuario de Supabase. La validación anticipada de los tres wrappers SQL se desactiva únicamente durante su creación, sin cambiar sus permisos; se restablece antes del COMMIT y se verificó ejecución bajo service_role.
+
+Verificaciones posteriores: cinco configuraciones y catorce operaciones; writes_enabled=false global y en cada configuración; seis tablas privadas con RLS; ejecutor NOLOGIN/NOSUPERUSER/NOBYPASSRLS; wrappers SECURITY INVOKER ejecutables por service_role, no por anon/authenticated. postgres no conserva SET ni herencia sobre fly_integrations_executor. Cero claves y cero asignaciones. Gateway rechaza identidad sin asignación; snapshot administrativo funciona bajo service_role. Pruebas ejecutadas en transacciones ROLLBACK sin registros de negocio de ensayo.
+
+El archivo local conserva el identificador de creación 20261201013414, mientras el servicio registró 20261201094302. No ejecutar db push indiscriminado ni repetir este SQL: conciliar el historial antes de futuras operaciones CLI.
+
+Pendiente fuera de esta migración: publicación del código, acceso al equipo Vercel, asignaciones desde una cuenta administrativa y pilotos reales de Claude/ChatGPT. No se habilitaron escrituras.

@@ -1,4 +1,5 @@
--- REVIEW REQUIRED: prepared/tested locally. Not applied to production.
+-- Applied with explicit user approval to mixyhfdlzjarvszinytk.
+-- Remote migration version: 20261201094302; writes remain disabled.
 -- Reuses Auth identities, perfiles, perfil_permisos and audit_log.
 begin;
 
@@ -398,9 +399,12 @@ grant execute on all functions in schema fly_integrations_private to fly_integra
 grant fly_integrations_executor to postgres with inherit false, set true;
 -- No inherited superuser/table-owner privileges: only authenticated RLS applies.
 grant create on schema fly_integrations_private to fly_integrations_executor;
+grant execute on function fly_integrations_private.gateway(uuid,text,jsonb,uuid,text,integer[]) to service_role;
 alter function fly_integrations_private.gateway(uuid,text,jsonb,uuid,text,integer[]) owner to fly_integrations_executor;
 revoke create on schema fly_integrations_private from fly_integrations_executor;
-grant execute on function fly_integrations_private.gateway(uuid,text,jsonb,uuid,text,integer[]) to service_role;
+-- The deployer intentionally does not inherit the worker permissions. Validate
+-- these thin SQL wrappers at runtime under their authorized service_role caller.
+set local check_function_bodies=off;
 create function bitacora.integration_gateway(p_actor uuid,p_operation text,p_args jsonb,p_request uuid,p_channel text,p_sedes integer[]) returns jsonb
 language sql security invoker set search_path='' as $fn$
   select fly_integrations_private.gateway(p_actor,p_operation,p_args,p_request,p_channel,p_sedes);
@@ -409,10 +413,10 @@ revoke all on function bitacora.integration_gateway(uuid,text,jsonb,uuid,text,in
 grant execute on function bitacora.integration_gateway(uuid,text,jsonb,uuid,text,integer[]) to service_role;
 
 grant create on schema fly_integrations_private to fly_integrations_executor;
+grant execute on function fly_integrations_private.manage(uuid,text,jsonb,uuid),fly_integrations_private.lookup_key(uuid,text) to service_role;
 alter function fly_integrations_private.manage(uuid,text,jsonb,uuid) owner to fly_integrations_executor;
 alter function fly_integrations_private.lookup_key(uuid,text) owner to fly_integrations_executor;
 revoke create on schema fly_integrations_private from fly_integrations_executor;
-grant execute on function fly_integrations_private.manage(uuid,text,jsonb,uuid),fly_integrations_private.lookup_key(uuid,text) to service_role;
 create function bitacora.integration_manage(p_actor uuid,p_action text,p_args jsonb,p_request uuid) returns jsonb
 language sql security invoker set search_path='' as $fn$ select fly_integrations_private.manage(p_actor,p_action,p_args,p_request) $fn$;
 create function bitacora.integration_key_lookup(p_id uuid,p_hash text) returns jsonb
@@ -420,5 +424,6 @@ language sql security invoker set search_path='' as $fn$ select fly_integrations
 revoke all on function bitacora.integration_manage(uuid,text,jsonb,uuid),bitacora.integration_key_lookup(uuid,text) from public,anon,authenticated;
 grant execute on function bitacora.integration_manage(uuid,text,jsonb,uuid),bitacora.integration_key_lookup(uuid,text) to service_role;
 
+set local check_function_bodies=on;
 revoke fly_integrations_executor from postgres;
 commit;
