@@ -1,6 +1,12 @@
 # Fly Gestión — API y MCP
 
-La implementación vigente se describe en [INTEGRACIONES_RELEVAMIENTO.md](./INTEGRACIONES_RELEVAMIENTO.md). Es una versión local pendiente de activar; no implica que el despliegue actual ya tenga estas capacidades.
+La implementación vigente se describe en [INTEGRACIONES_RELEVAMIENTO.md](./INTEGRACIONES_RELEVAMIENTO.md). API, MCP y administración de Integraciones se publicaron mediante los PR #216–#218. La conexión completa de cada cliente requiere su autorización y prueba individual.
+
+## Habilitación del piloto MCP
+
+La asignación activa en Integraciones y la lista opcional `MCP_OAUTH_OWNER_IDS` se aplican conjuntamente. Si la lista tiene usuarios, una asignación por sí sola no habilita la conexión. El 2026-12-01 se incorporó la cuenta de Gerencia a esa lista en Production y Preview, conservando la cuenta previa del piloto, con autorización del administrador.
+
+Los cambios de variables requieren un nuevo despliegue, publicado por GitHub. Después, iniciar nuevamente la conexión desde Claude: las solicitudes OAuth anteriores vencen. Las sedes, operaciones y escrituras siguen sujetas a los permisos vigentes; esta habilitación no activa escrituras.
 
 ## Preparación
 
