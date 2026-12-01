@@ -39,6 +39,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/v1/:resource",
+      "destination": "/api/integrations-rest?integration_resource=:resource"
+    },
+    {
       "source": "/authorize",
       "destination": "/api/mcp-oauth?mcp_route=%2Fauthorize"
     },

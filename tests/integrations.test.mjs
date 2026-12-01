@@ -10,11 +10,24 @@ import { createManagementHandler } from '../server/integrations/management.js'
 import { createRateLimiter } from '../server/integrations/rate-limit.js'
 import { readConfig, createHandler } from '../server/mcp/handler.js'
 import { createOAuthStore } from '../server/mcp/oauth.js'
+import { createRestRoute } from '../api/integrations-rest.js'
 
 const owner = '11111111-1111-4111-8111-111111111111'
 const other = '22222222-2222-4222-8222-222222222222'
 const env = { SUPABASE_URL: 'https://mixyhfdlzjarvszinytk.supabase.co', SUPABASE_SECRET_KEY: 'fixture-secret', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture', MCP_ALLOWED_SEDE_IDS: '19,21', MCP_PUBLIC_URL: 'http://127.0.0.1:3001/api/mcp', MCP_OAUTH_ENABLED: 'true', MCP_OAUTH_OWNER_IDS: owner, MCP_OAUTH_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'), INTEGRATIONS_REST_ENABLED: 'true' }
 const profile = { id: owner, rol: 'admin', activo: true, sede_ids: [19] }
+
+test('Vercel REST rewrite maps fixed resources, preserves filters and rejects arbitrary paths', () => {
+  const routed=[]
+  const route=createRestRoute(req=>routed.push(req.url))
+  route({url:'/api/integrations-rest?integration_resource=tareas&escala_id=19&limite=2'}, {})
+  route({url:'/api/v1/sedes?offset=20',query:{integration_resource:'sedes'}}, {})
+  assert.deepEqual(routed,['/api/v1/tareas?escala_id=19&limite=2','/api/v1/sedes?offset=20'])
+  let status
+  route({url:'/api/integrations-rest?integration_resource=../../secret'}, {writeHead:s=>{status=s},end:()=>{}})
+  assert.equal(status,404)
+  assert.equal(routed.length,2)
+})
 
 test('shared site policy: integral parity, assigned sites, groups and fail-closed profiles', () => {
   assert.equal(managementProfileAllowed(profile),true)
