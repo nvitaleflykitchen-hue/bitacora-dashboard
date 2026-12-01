@@ -1,5 +1,11 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## Integraciones: contenido sin desplazamiento en escritorio (corregido 2026-12-01)
+
+- **Severidad:** media. El contenedor de escritorio limita la altura y oculta el desbordamiento; Integraciones no tenía un área de desplazamiento propia.
+- **Verificación:** inspección del árbol de escritorio y del contenedor mobile, que ya permite desplazamiento vertical.
+- **Corrección:** la vista ocupa el espacio disponible, permite encogerse y habilita scroll vertical; conserva el contenedor móvil existente.
+
 ## Integraciones MCP: autorización del piloto y RLS (2026-11-30)
 
 - **Severidad:** alta. El piloto MCP consulta negocio con clave privilegiada y filtro por sede. El listado de propietarios de OAuth no equivale a los permisos efectivos del perfil ni a las políticas específicas de cada registro.
