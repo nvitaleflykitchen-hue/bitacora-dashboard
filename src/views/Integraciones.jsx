@@ -38,7 +38,7 @@ export default function Integraciones() {
     try { await navigator.clipboard.writeText(data.mcp_url); setNotice('URL copiada') }
     catch { setNotice('Seleccioná y copiá la URL del campo.') }
   }
-  return <section className="space-y-4" style={{ padding: 16, maxWidth: 1100, margin: '0 auto' }}>
+  return <section className="flex-1 min-h-0 overflow-y-auto space-y-4" style={{ padding: 16, width: '100%', maxWidth: 1100, margin: '0 auto' }}>
     <header><h1 className="font-title text-xl">Integraciones</h1><p style={{ color: 'var(--text-dim)' }}>Conexiones individuales con asistentes y sistemas externos.</p></header>
     <button className="btn-ghost" disabled={busy} onClick={load}>Actualizar</button>
     {busy && <p role="status">Consultando…</p>}
