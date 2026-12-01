@@ -1,7 +1,7 @@
 import express from 'express'
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { OAuthError } from '@modelcontextprotocol/sdk/server/auth/errors.js'
-import { createOAuthProvider, oauthConfig, MCP_SCOPE } from './oauth.js'
+import { createOAuthProvider, oauthConfig, MCP_SCOPES } from './oauth.js'
 import { readConfig } from './handler.js'
 
 export function createOAuthApp(env = process.env, injectedProvider) {
@@ -20,7 +20,7 @@ export function createOAuthApp(env = process.env, injectedProvider) {
   app.use(express.json({ limit: '32kb' }), express.urlencoded({ extended: false, limit: '32kb' }))
   app.get('/api/mcp-consent', async (req, res) => {
     try { res.json(await provider.consentDetails(req.query.request)) }
-    catch { res.status(400).json({ error: 'Solicitud vencida o no disponible. Volvé a iniciar la conexión desde Gemini.' }) }
+    catch { res.status(400).json({ error: 'Solicitud vencida o no disponible. Volvé a iniciar la conexión desde tu asistente.' }) }
   })
   app.post('/api/mcp-consent', async (req, res) => {
     if (req.headers.origin !== config.url.origin || typeof req.body?.approve !== 'boolean') return res.status(403).json({ error: 'Solicitud no permitida' })
@@ -29,7 +29,7 @@ export function createOAuthApp(env = process.env, injectedProvider) {
     try { res.json(await provider.consent(req.body.request, token, req.body.approve)) }
     catch (error) { res.status(400).json({ error: error instanceof OAuthError ? error.message : 'No se pudo completar la autorización' }) }
   })
-  app.use(mcpAuthRouter({ provider, issuerUrl: new URL(config.url.origin), resourceServerUrl: config.url, resourceName: 'Fly Gestión — consultas operativas', scopesSupported: [MCP_SCOPE], clientRegistrationOptions: { clientSecretExpirySeconds: 0 } }))
+  app.use(mcpAuthRouter({ provider, issuerUrl: new URL(config.url.origin), resourceServerUrl: config.url, resourceName: 'Fly Gestión — consultas operativas', scopesSupported: MCP_SCOPES, clientRegistrationOptions: { clientSecretExpirySeconds: 0 } }))
   // Compatibility for clients trying the root protected-resource URL first.
   app.get('/.well-known/oauth-protected-resource', (req, res) => res.redirect(307, '/.well-known/oauth-protected-resource/api/mcp'))
   app.use((error, req, res, next) => { if (res.headersSent) return next(error); res.status(error.status === 413 ? 413 : 500).json({ error: 'oauth_request_failed' }) })

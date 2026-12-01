@@ -6,7 +6,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createClient } from '@supabase/supabase-js'
 import { createHandler, readConfig, readOnlyFetch } from '../server/mcp/handler.js'
 
-const env = { SUPABASE_URL: 'https://mixyhfdlzjarvszinytk.supabase.co', SUPABASE_SECRET_KEY: 'fixture-secret', MCP_AUTH_TOKEN: 'fixture-token-at-least-32-characters-long', MCP_ALLOWED_SEDE_IDS: '19,21', MCP_PUBLIC_URL: 'http://127.0.0.1:3001/api/mcp' }
+const accessResolver = async () => ({ userId: '11111111-1111-4111-8111-111111111111', sedes: [19, 21], tools: ['get_auditorias', 'get_capa_acciones', 'get_registros_temperatura', 'get_checklists'] })
+const env = { MCP_ALLOW_LEGACY_TOKEN: 'true', MCP_LEGACY_OWNER_ID: '11111111-1111-4111-8111-111111111111', SUPABASE_URL: 'https://mixyhfdlzjarvszinytk.supabase.co', SUPABASE_SECRET_KEY: 'fixture-secret', MCP_AUTH_TOKEN: 'fixture-token-at-least-32-characters-long', MCP_ALLOWED_SEDE_IDS: '19,21', MCP_PUBLIC_URL: 'http://127.0.0.1:3001/api/mcp' }
 test('configuration fails closed and write guard blocks mutations/other hosts', async () => {
   for (const patch of [{ MCP_ALLOWED_SEDE_IDS: '' }, { MCP_AUTH_TOKEN: 'short' }, { SUPABASE_URL: 'https://other.supabase.co' }, { MCP_PUBLIC_URL: 'http://example.com/api/mcp' }]) assert.throws(() => readConfig({ ...env, ...patch }))
   const fetch = readOnlyFetch(() => { throw new Error('must not fetch') })
@@ -30,7 +31,7 @@ test('actual MCP HTTP lifecycle, filters, pagination, scoping and errors (no net
     return new Response(JSON.stringify(fail ? { message: 'PRIVATE SQL SECRET' } : empty ? [] : fixtures[url.pathname.split('/').pop()]), { status: fail ? 403 : 200, headers: { 'Content-Type': 'application/json' } })
   }) } })
   const runtimeEnv = { ...env }
-  const handler = createHandler({ env: runtimeEnv, clientFactory: () => db })
+  const handler = createHandler({ auditWriter: async () => {}, accessResolver, env: runtimeEnv, clientFactory: () => db })
   const server = createServer(handler)
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${server.address().port}/api/mcp`; runtimeEnv.MCP_PUBLIC_URL = url
@@ -73,7 +74,7 @@ test('actual MCP HTTP lifecycle, filters, pagination, scoping and errors (no net
 
 test('Node serverless adapter accepts already parsed req.body', async t => {
   const runtimeEnv = { ...env }
-  const handler = createHandler({ env: runtimeEnv, clientFactory: () => ({}) })
+  const handler = createHandler({ auditWriter: async () => {}, accessResolver, env: runtimeEnv, clientFactory: () => ({}) })
   const server = createServer(async (req, res) => {
     const chunks = []
     for await (const chunk of req) chunks.push(chunk)

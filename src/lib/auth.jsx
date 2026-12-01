@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, db } from './supabase'
-import { canWrite } from './access'
+import { canWrite, getAssignedSedeIds } from './access'
 
 const AuthContext = createContext(null)
 const AUTH_TIMEOUT_MS = 12_000
@@ -163,36 +163,20 @@ export function AuthProvider({ children }) {
       return data
     }
 
-    const rol = data?.rol || 'consultor'
-    if (rol === 'deposito') {
-      // Depósito conserva su navegación específica, pero el Kiosco es
-      // estrictamente multisede: nunca recibe alcance global implícito.
-      setAllowedSedeIds((data?.sede_ids || []).map(Number))
-      setAccessBlocked(false)
-    } else if (['admin', 'editor', 'consultor', 'flota'].includes(rol)) {
-      setAllowedSedeIds(null)
-      setAccessBlocked(false)
-    } else if (rol === 'grupo' && data?.grupo_id) {
+    let groupSedes = []
+    if (data.rol === 'grupo' && data.grupo_id) {
       const { data: sedes, error: sedesError } = await withTimeout(
-        db()
-          .from('sedes')
-          .select('id')
-          .eq('grupo_id', data.grupo_id)
-          .eq('activa', true),
+        db().from('sedes').select('id').eq('grupo_id', data.grupo_id).eq('activa', true),
         'Carga de sedes del grupo',
       )
       if (!isCurrent()) return null
       if (sedesError) throw sedesError
-      setAllowedSedeIds((sedes || []).map(s => s.id))
-      setAccessBlocked(!(sedes || []).length)
-    } else if ((rol === 'encargado' || rol === 'sede' || rol === 'operario' || rol === 'mnt_editor' || rol === 'seguridad') && data?.sede_ids?.length) {
-      setAllowedSedeIds(data.sede_ids)
-      setAccessBlocked(false)
-    } else {
-      // Fail closed: un rol territorial mal configurado no puede ver todas las sedes.
-      setAllowedSedeIds([])
-      setAccessBlocked(true)
+      groupSedes = (sedes || []).map(s => s.id)
     }
+    const assigned = getAssignedSedeIds(data, groupSedes)
+    setAllowedSedeIds(assigned)
+    // Depósito may still use its own inventory navigation without sites.
+    setAccessBlocked(data.rol !== 'deposito' && assigned !== null && !assigned.length)
 
     return data
   }

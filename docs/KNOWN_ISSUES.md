@@ -1,5 +1,18 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## Integraciones MCP: autorización del piloto y RLS (2026-11-30)
+
+- **Severidad:** alta. El piloto MCP consulta negocio con clave privilegiada y filtro por sede. El listado de propietarios de OAuth no equivale a los permisos efectivos del perfil ni a las políticas específicas de cada registro.
+- **Verificación:** inspección de `server/mcp/handler.js`, `oauth.js`, permisos y catálogos de Supabase de solo lectura. Las tablas OAuth no tienen grants directos anon/authenticated; la política `seguridad_solo_rpc` es restrictiva. No se probaron escrituras productivas.
+- **Mitigación local:** se revalidan identidad Auth, estado, módulos y asignaciones en cada solicitud/canje; token estático apagado por defecto; auditoría mínima y revocación desde la app. REST nueva usa JWT del usuario y conserva RLS.
+- **Pendiente:** MCP aún no ejecuta sus consultas de negocio bajo RLS del usuario; resolver antes de ampliar el piloto. La matriz departamental, claves API y rate limit distribuido no están implementados. Detalles en `INTEGRACIONES_RELEVAMIENTO.md`.
+
+## Dependencias heredadas: revisión antes de publicar Integraciones (2026-11-30)
+
+- **Severidad:** pendiente de evaluación de exposición; npm reporta dos avisos críticos y ocho altos.
+- **Verificación:** `npm ci --ignore-scripts` usando el lockfile existente y `npm audit --json`: 17 avisos, incluidos `vitest`, `vite` y `xlsx`. No se agregaron dependencias.
+- **Recomendación:** revisar avisos y actualizar con pruebas en un cambio delimitado; no ejecutar `npm audit fix --force` sobre la aplicación sin evaluación.
+
 ## Tickets de checklist: concurrencia al reutilizar (2026-11-18)
 
 - **Severidad:** media. La consulta de ticket pendiente y su creación/ampliación usan las API existentes en dos pasos. Dos operadores simultáneos pueden duplicar tickets o perder una ampliación concurrente del diagnóstico.
@@ -732,3 +745,10 @@ No se auditó línea por línea cada vista de escritorio/mobile para confirmar q
 - Verificación: AssetQrScannerModal retornaba antes de invocar getUserMedia al no existir BarcodeDetector. Pruebas reproducen solicitud sin ese API, lectura, permiso denegado, reintento y cierre mientras el permiso está pendiente.
 - Corrección: usar BrowserQRCodeReader de la dependencia existente, solicitar cámara y mostrar instrucciones específicas ante bloqueo, cámara ausente u ocupada. Botón para reintentar y limpieza del stream al cerrar.
 - Recomendación: verificar también permisos del sitio y del sistema operativo. La aplicación no puede forzar una nueva autorización si el navegador la bloqueó previamente.
+
+
+### Integraciones: lector privilegiado del piloto y activación pendiente (2026-12-01)
+- Severidad: alta antes de habilitar nuevos departamentos. El piloto MCP leía tablas con credencial privilegiada y filtros de aplicación; no aplicaba RLS del actor.
+- Corrección local: ambos transportes usan una RPC cerrada con ejecutor NOLOGIN/NOBYPASSRLS, propietario distinto de tablas y claims restauradas. No hay fallback a lecturas privilegiadas. Se verificaron denegaciones RLS con PostgreSQL aislado y datos sintéticos.
+- Activación pendiente: la migración de integraciones no fue aplicada; requiere revisión y aprobación de AGENTS.md §0.3. Los grants antiguos deben reconectarse. El conector Vercel no pudo acceder al equipo histórico; no se verificó el despliegue en servicio ni los pilotos reales Claude/ChatGPT.
+- Alcance: catálogo inicial de diez consultas/cuatro escrituras ordinarias; no cubre adjuntos, borrados, aprobaciones ni exportaciones sensibles. Ver INTEGRACIONES_RELEVAMIENTO.md.
