@@ -157,7 +157,7 @@ test('MCP static token is disabled by default and requires individual owner', as
   assert.equal(readConfig({ ...env, MCP_AUTH_TOKEN: 'x'.repeat(40) }).token, null)
   assert.throws(() => readConfig({ ...env, MCP_ALLOW_LEGACY_TOKEN: 'true', MCP_AUTH_TOKEN: 'x'.repeat(40) }))
   const runtimeEnv = { ...env, MCP_OAUTH_ENABLED: 'false', MCP_AUTH_TOKEN: 'x'.repeat(40) }
-  const origin = await listen(t, createHandler({ env: runtimeEnv }), runtimeEnv)
+  const origin = await listen(t, createHandler({ env: runtimeEnv, auditWriter: async () => {} }), runtimeEnv)
   assert.equal((await fetch(`${origin}/api/mcp`, { headers: { Authorization: `Bearer ${runtimeEnv.MCP_AUTH_TOKEN}` } })).status, 401)
 })
 

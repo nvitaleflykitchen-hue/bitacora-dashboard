@@ -36,7 +36,7 @@ for (const tokenAuth of ['client_secret_post', 'none']) test(`OAuth HTTP (${toke
   const origin = `http://127.0.0.1:${server.address().port}`; env.MCP_PUBLIC_URL = `${origin}/api/mcp`
   const config = oauthConfig(env, readConfig(env)), provider = createOAuthProvider(config, store)
   app = createOAuthApp(env, provider)
-  handler = createHandler({ env, oauthProviderFactory: () => createOAuthProvider(config, store), clientFactory: () => ({}) })
+  handler = createHandler({ auditWriter: async () => {}, env, oauthProviderFactory: () => createOAuthProvider(config, store), clientFactory: () => ({}) })
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) })
   const jsonPost = (path, data, headers = {}) => fetch(`${origin}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data), redirect: 'manual' })
   const tokenPost = data => fetch(`${origin}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(data), redirect: 'manual' })
@@ -162,4 +162,33 @@ test('proposed OAuth SQL: only service_role can read/write state; conditional co
     assert.equal((await consume()).rows.length, 1)
     assert.equal((await consume()).rows.length, 0)
   } finally { await db.close() }
+})
+
+test('configured lifetime stays fixed across refresh; inactivity denies even a fresh access token', async () => {
+  const config=oauthConfig(environment,readConfig(environment)),store=memoryStore()
+  store.policy=async()=>({profile:'propietario',max_days:270,inactivity_days:90})
+  const provider=createOAuthProvider(config,store)
+  const client={client_id:owner,redirect_uris:['https://example.com/callback'],scope:'mcp:read'}
+  await provider.clientsStore.registerClient(client)
+  const verifier='c'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url')
+  let url
+  await provider.authorize(client,{scopes:['mcp:read'],redirectUri:client.redirect_uris[0],codeChallenge:challenge,resource:config.url},{redirect:value=>{url=value}})
+  const handle=new URL(url).searchParams.get('request')
+  const details=await provider.consentDetails(handle,'fixture-fly-session')
+  assert.equal(details.authorization_days,270)
+  const consent=await provider.consent(handle,'fixture-fly-session',true)
+  const tokens=await provider.exchangeAuthorizationCode(client,new URL(consent.redirect_url).searchParams.get('code'),verifier,client.redirect_uris[0],config.url)
+  assert.equal(tokens.expires_in,3600)
+  const row=store.grants[0],deadline=row.authorization_expires_at
+  assert.equal(Math.round((Date.parse(deadline)-Date.parse(row.authorized_at))/86400000),270)
+  const rotated=await provider.exchangeRefreshToken(client,tokens.refresh_token)
+  assert.equal(row.authorization_expires_at,deadline);assert.equal(row.refresh_expires_at,deadline)
+  assert.equal(row.last_activity_at,undefined)
+  row.authorized_at=new Date(Date.now()-91*86400000).toISOString()
+  await assert.rejects(()=>provider.verifyAccessToken(rotated.access_token))
+  await assert.rejects(()=>provider.exchangeRefreshToken(client,rotated.refresh_token))
+  row.last_activity_at=new Date().toISOString()
+  assert.ok(await provider.verifyAccessToken(rotated.access_token))
+  row.authorization_expires_at=new Date(Date.now()-1).toISOString()
+  await assert.rejects(()=>provider.verifyAccessToken(rotated.access_token))
 })

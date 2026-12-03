@@ -47,6 +47,7 @@ export function createHandler({ env = process.env, oauthProviderFactory = config
     }
     if (!context?.userId || !context.sedes?.length || !context.tools?.length) {
       const challenge = env.MCP_OAUTH_ENABLED === 'true' ? `Bearer resource_metadata="${config.url.origin}/.well-known/oauth-protected-resource/api/mcp", scope="mcp:read"` : 'Bearer'
+      try { await auditWriter(config, { requestId, channel: 'mcp', operation: 'authenticate', outcome: 'denied' }) } catch { /* Authentication remains denied if audit storage is unavailable. */ }
       res.setHeader('WWW-Authenticate', challenge); return respond(res, 401, 'Unauthorized')
     }
     if (!limiter(context.userId)) { res.setHeader('Retry-After', '60'); return respond(res, 429, 'Rate limit exceeded') }
@@ -66,7 +67,7 @@ export function createHandler({ env = process.env, oauthProviderFactory = config
     } catch { return respond(res, 400, 'Invalid JSON') }
     let server
     try {
-      server = createMcpServer(clientFactory(config, context, requestId, 'mcp'), { ...context, audit: event => auditWriter(config, { ...event, userId: context.userId, requestId, channel: 'mcp' }) })
+      server = createMcpServer(clientFactory(config, context, requestId, 'mcp'), { ...context, audit: event => auditWriter(config, { ...event, userId: context.userId, clientId: context.clientId, grantId: context.grantId, requestId, channel: 'mcp' }) })
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
       res.on('close', () => { void server.close().catch(() => {}) })
       await server.connect(transport)

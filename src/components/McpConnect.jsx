@@ -11,11 +11,11 @@ function Consent() {
   const request = new URLSearchParams(window.location.search).get('request') ?? ''
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`/api/mcp-consent?request=${encodeURIComponent(request)}`, { signal: controller.signal, cache: 'no-store' })
+    supabase.auth.getSession().then(({ data: { session } }) => fetch(`/api/mcp-consent?request=${encodeURIComponent(request)}`, { signal: controller.signal, cache: 'no-store', headers: session ? { Authorization: `Bearer ${session.access_token}` } : {} }))
       .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Solicitud no disponible'); setDetails(data) })
       .catch(e => { if (e.name !== 'AbortError') setError(e.message) })
     return () => controller.abort()
-  }, [request])
+  }, [request, user?.id])
   async function decide(approve) {
     setBusy(true); setError('')
     try {
@@ -41,7 +41,7 @@ function Consent() {
       <h2>{details.client_name}</h2>
       <p>Destino de la conexión: <strong>{details.redirect_origin}</strong>. El nombre lo informa la aplicación solicitante; verificá que sea la conexión que acabás de iniciar.</p>
       <p>Permitirá utilizar las operaciones habilitadas en tu configuración con un alcance máximo solicitado de sedes: {details.sede_ids.join(', ')}.</p>
-      <p>{details.scope?.split(' ').includes('mcp:write') ? 'Solicita consultas y creación o actualización de tareas y tickets autorizados. No permite borrados, cierres ni aprobaciones.' : 'Solicita acceso de solo lectura.'} La autorización dura un máximo de 30 días y no comparte tu contraseña ni la clave de Supabase.</p>
+      <p>{details.scope?.split(' ').includes('mcp:write') ? 'Solicita consultas y creación o actualización de tareas y tickets autorizados. No permite borrados, cierres ni aprobaciones.' : 'Solicita acceso de solo lectura.'} {details.authorization_days ? `La autorización dura hasta ${details.authorization_days} días, con caducidad tras ${details.inactivity_days} días sin actividad. Los tokens se renuevan automáticamente sin extender ese límite.` : 'La vigencia se determina según tu perfil al autorizar.'} No comparte tu contraseña ni la clave de Supabase.</p>
       <p>El servidor limita cada consulta a tus permisos y sedes vigentes. Podés revocar la conexión desde tu asistente o solicitar a Administración que retire tu autorización MCP.</p>
       <div style={{ display: 'flex', gap: 16, marginTop: 24 }}>
         <button type="button" className="btn" disabled={busy} onClick={() => decide(false)}>Cancelar conexión</button>

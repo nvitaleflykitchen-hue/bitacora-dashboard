@@ -2,7 +2,29 @@ import React, { useCallback, useEffect, useState } from 'react'
 import IntegrationAdministration from './IntegrationAdministration'
 import { supabase } from '../lib/supabase'
 
-const labels = { authorized: 'Autorización vigente', revoked: 'Revocada', expired: 'Vencida o sin completar' }
+const labels = { authorized: 'Vigente', expiring: 'Próxima a vencer', revoked: 'Revocada', expired: 'Vencida', inactive: 'Inactiva', pending: 'Pendiente de autorización' }
+const date = value => value ? new Date(value).toLocaleString('es-AR') : 'Sin registro'
+const profiles = { propietario: 'Propietario del sistema', gerencia: 'Gerencia', coordinacion: 'Coordinación Operativa', operaciones: 'Operaciones', rrhh: 'Recursos Humanos', calidad: 'Calidad', mantenimiento: 'Mantenimiento', comedores: 'Gestión de comedores', externos: 'Usuarios externos' }
+function ConnectionDetails({ connection }) {
+  const end = Date.parse(connection.authorization_expires_at || connection.refresh_expires_at)
+  const start = Date.parse(connection.authorized_at || connection.created_at)
+  const days = Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 86400000)) : null
+  const progress = end > start ? Math.min(100, Math.max(0, 100 * (end - Date.now()) / (end - start))) : 0
+  const operations = connection.allowed_operations || []
+  return <div className="space-y-2">
+    <p>{profiles[connection.functional_profile] || connection.functional_profile || 'Perfil no registrado'} · {connection.client_name || 'Cliente sin identificar'}</p>
+    <p>Creada: {date(connection.created_at)}</p>
+    <p>Vence: {date(connection.authorization_expires_at || connection.refresh_expires_at)}{days !== null && ' · ' + days + ' días restantes'}</p>
+    <progress aria-label="Vigencia restante" max="100" value={progress} style={{ width: '100%', accentColor: 'var(--primary, #2563eb)' }} />
+    <p>Última actividad comprobada: {date(connection.last_activity_at)}. {connection.last_activity_at ? 'Actividad registrada; no confirma una sesión abierta actualmente.' : 'Sin evidencia de conexión activa.'}</p>
+    <p>Renovación automática: {connection.auto_refresh ? 'disponible mediante refresh token; depende del cliente' : 'no disponible'}.</p>
+    {connection.effective_expires_at && <p>Límite efectivo por vigencia o inactividad: {date(connection.effective_expires_at)}</p>}
+    <p>Sedes consentidas: {connection.sedes?.join(', ') || 'Sin registro'}. Se aplican también los permisos actuales.</p>
+    <p>Lecturas consentidas: {operations.filter(n => n.startsWith('get_')).join(', ') || 'Ninguna registrada'}</p>
+    <p>Escrituras consentidas: {operations.filter(n => !n.startsWith('get_')).join(', ') || 'Ninguna registrada'}. Requieren habilitación actual.</p>
+    <details><summary>Historial de actividad</summary>{connection.history?.length ? <ul>{connection.history.map(event => <li key={event.id}>{date(event.created_at)} · {event.detalle.operacion} · {event.detalle.resultado}</li>)}</ul> : <p>Sin eventos registrados para esta autorización.</p>}</details>
+  </div>
+}
 const toolLabels = { get_auditorias: 'Auditorías', get_capa_acciones: 'Acciones CAPA', get_registros_temperatura: 'Novedades de cadena de frío', get_checklists: 'Checklists' }
 
 async function request(options = {}) {
@@ -55,13 +77,12 @@ export default function Integraciones() {
         <p>MCP permite las operaciones consentidas y autorizadas. Las claves API y las escrituras REST se administran por usuario y configuración.</p>
       </section>
       <section className="glass rounded p-4 space-y-3">
-        <h2 className="font-title">Autorizaciones</h2>
+        <h2 className="font-title">Autorizaciones</h2><a className="btn-ghost" href="/mcp/recover">Recuperación del propietario con MFA</a>
         <p>Últimas {data.limit} autorizaciones disponibles. Una autorización vigente no confirma que el asistente esté conectado.</p>
         {!data.connections.length && <p>No hay autorizaciones registradas.</p>}
-        <ul className="space-y-3">{data.connections.map(connection => <li key={connection.id} className="rounded p-3" style={{ border: '1px solid var(--text-dim)' }}>
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">{data.connections.map(connection => <li key={connection.id} className="rounded p-3" style={{ border: '1px solid var(--text-dim)' }}>
           <strong>{connection.owner_name}</strong> · {labels[connection.status]}
-          <p>Creada: {new Date(connection.created_at).toLocaleString('es-AR')}</p>
-          {connection.refresh_expires_at && <p>Vence: {new Date(connection.refresh_expires_at).toLocaleString('es-AR')}</p>}
+          <ConnectionDetails connection={connection} />
           {!connection.revoked_at && (confirmId === connection.id ? <div>
             <p>¿Revocar esta autorización? Para volver a utilizarla habrá que conectar el asistente nuevamente.</p>
             <button className="btn-primary" disabled={busy} onClick={() => revoke(connection.id)}>Confirmar revocación</button>
@@ -70,7 +91,7 @@ export default function Integraciones() {
         </li>)}</ul>
       </section>
       <section className="glass rounded p-4 space-y-3">
-        <h2 className="font-title">Conectar un asistente</h2>
+        <h2 className="font-title">Conectar o renovar un asistente</h2><p>Podés iniciar una nueva autorización antes del vencimiento. El permiso funcional no vence junto con la conexión.</p>
         <ol style={{ listStyle: 'decimal', paddingLeft: 24 }}>
           <li>Copiá la URL del servidor.</li>
           <li>Agregá una conexión MCP personalizada en Claude o ChatGPT, si tu plan y tu organización lo permiten.</li>

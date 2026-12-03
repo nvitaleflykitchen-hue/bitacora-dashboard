@@ -38,5 +38,5 @@ export async function loadIntegrationAccess(client, userId, configuredSedes) {
     && !(d.operation !== 'read' && d.domain === 'tareas' && isQualityOnlyProfile(profile))
     && (d.operation === 'read' || (ctx.writes_enabled && ctx.configuration.writes_enabled && canWrite(profile.rol, d.domain, d.action ?? 'manage', profile)))).map(d => d.name)
   if (!access.tools.length) return null
-  return { ...access, configurationId: ctx.configuration.id, fields: ctx.configuration.fields, profile }
+  return { ...access, functionalProfile: ctx.assignment?.functional_profile, configurationId: ctx.configuration.id, fields: ctx.configuration.fields, profile }
 }

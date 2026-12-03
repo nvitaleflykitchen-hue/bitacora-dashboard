@@ -123,7 +123,7 @@ export function createIntegrationService(client, { sedes, tools, audit = async (
         }
       } finally {
         // If persistence fails, no data is returned to the client.
-        if (!client?.executeOperation || outcome !== 'success') await audit({ operation: definitions.has(name) ? name : 'unknown', outcome })
+        await audit({ operation: definitions.has(name) ? name : 'unknown', outcome })
       }
     },
   }
