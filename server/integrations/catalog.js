@@ -35,6 +35,8 @@ export const CATALOG_BY_NAME = new Map(CATALOG.map(item => [item.name, item]))
 export const FUNCTIONAL_PROFILES = [
   { id: 'gerencia', label: 'Gerencia', configuration: 'integral' },
   { id: 'coordinacion', label: 'Coordinación Operativa', configuration: 'integral' },
+  { id: 'operaciones', label: 'Operaciones', configuration: 'integral' },
+  { id: 'externos', label: 'Usuarios externos', configuration: 'comedores' },
   { id: 'rrhh', label: 'Recursos Humanos', configuration: 'rrhh' },
   { id: 'mantenimiento', label: 'Mantenimiento', configuration: 'mantenimiento' },
   { id: 'comedores', label: 'Gestión de Comedores', configuration: 'comedores' },

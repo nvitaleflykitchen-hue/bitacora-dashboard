@@ -774,3 +774,11 @@ No se auditó línea por línea cada vista de escritorio/mobile para confirmar q
 **Severidad: alta.** La confirmación de hallazgos consultaba tickets y luego insertaba desde el navegador: dos controles concurrentes podían duplicar una falla. El editor también permitía cambiar de reparación a operativo sin motivo ni evidencia. Verificado por revisión de ChecklistFindings y saveFleetVehicle; pruebas aisladas en Postgres WASM.
 
 Corrección: RPC transaccional con bloqueo por vehículo, identificador idempotente y reutilización de ticket abierto; escalamiento a crítica y restricción. La rehabilitación requiere permiso por rol/sede, ausencia de tickets críticos abiertos, ticket resuelto, motivo y evidencia HTTPS. Trigger de activos y visitas históricas inmutables conservan autor/fecha/cambios de estado, sede, responsable y km. Migración `20261203105421_flota_operacion_auditada.sql`, autorizada explícitamente por el usuario el 2026-12-03. No cambia RLS ni corrige retroactivamente inconsistencias históricas; la ficha las señala.
+
+## Integraciones MCP: exclusión al migrar al gateway (2026-12-03)
+
+- Severidad: alta, disponibilidad de acceso funcional.
+- Evidencia: `20261201013414_integrations_controlled_gateway.sql` exige una fila activa de `perfil_permisos` en `context()`, pero no migra las autorizaciones anteriores a asignaciones. Las autorizaciones OAuth anteriores tampoco tenían `allowed_operations`, que ahora se exige. El propietario conservaba `rol=admin`, pero no tenía asignación; no se encontró una vía de recuperación.
+- No se identificó una revocación manual en la autorización OAuth del propietario. La autorización original venció el 2026-11-22. Son dos condiciones separadas: expiración de consentimiento y falta de permiso funcional.
+- Corrección operativa verificada: asignación Integral/Coordinación por otro administrador el 2026-12-03 y consulta MCP real exitosa tras nuevo consentimiento.
+- Prevención: migraciones aditivas que no alteran asignaciones; inventario previo y posterior de asignaciones y consentimientos; recuperación con UUID fijo, MFA reciente y segundo administrador. No deducir permisos de un nombre, correo, cargo o consentimiento antiguo.
