@@ -1,8 +1,7 @@
+import FleetVehicleDetail from '../../components/FleetVehicleDetail'
 import VehicleReportOptions, {defaultReportOptions} from '../../components/VehicleReportOptions'
 import { vehicleIdentity, fleetToday } from '../../lib/flotaModel'
 import { saveFleetVehicle } from '../../lib/flotaVehicleSave'
-import FlotaHistorial from '../../components/FlotaHistorial'
-import VehicleReadingSummary from '../../components/VehicleReadingSummary'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { fmtFecha } from '../../lib/dateUtils'
 import { useAuth } from '../../lib/auth'
@@ -14,7 +13,6 @@ import DocumentacionChecklist from '../../components/DocumentacionChecklist'
 import { getVehiculoDocumentacionTemplate } from '../../lib/documentacion'
 import { isQualityOnlyProfile } from '../../lib/access'
 import ActivoConcesionFields, { ActivoConcesionBadge } from '../../components/ActivoConcesionFields'
-import { concesionLabel } from '../../lib/activoConcesion'
 import { loadVehicleReport } from '../../lib/flotaReportData'
 import { downloadVehicleReportPdf } from '../../lib/flotaReportPdf'
 import VehicleQrButton from '../../components/VehicleQrButton'
@@ -83,11 +81,11 @@ function ReportModal({ vehicles, sedes, initialSiteId, initialVehicle, onClose }
   </div>
 }
 
-export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNovedad, onReport }) {
+export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNovedad, onReport, initialEditing=false }) {
   const isNew = !vehiculo?.id
   const { rol, perfil } = useAuth()
   const canEdit = ['admin','encargado','editor','flota'].includes(rol) && !isQualityOnlyProfile(perfil)
-  const [editing, setEditing] = useState(isNew)
+  const [editing, setEditing] = useState(isNew || (initialEditing && canEdit))
   const [form, setForm] = useState(vehiculo ? vehicleIdentity(vehiculo) : { tipo:'VEHICULO', estado:'operativo', nombre:'' })
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState(null)
@@ -120,29 +118,11 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
     } catch(e) { setErr(e.message) } finally { setSaving(false) }
   }
 
-  const Field = ({ label, value }) => value ? (
-    <div style={{ marginBottom:'0.85rem' }}>
-      <p style={{ ...LABEL_S, marginBottom:'0.2rem' }}>{label}</p>
-      <p style={{ color:'var(--text)', fontSize:'0.85rem', margin:0 }}>{value}</p>
-    </div>
-  ) : null
-
-  const VencChip = ({ label, fecha }) => (
-    <div style={{ marginBottom:'0.85rem' }}>
-      <p style={LABEL_S}>{label}</p>
-      <p style={{ color: docColor(fecha), fontSize:'0.82rem', fontFamily:'monospace', margin:0 }}>
-        {fecha ? fmtFecha(fecha) : '—'}
-        {estaVencido(fecha) && <span style={{ marginLeft:6, fontSize:'0.65rem' }}>⚠ Vencido</span>}
-        {!estaVencido(fecha) && proximoVencer(fecha) && <span style={{ marginLeft:6, fontSize:'0.65rem' }}>⚡ Próx.</span>}
-      </p>
-    </div>
-  )
-
   const sedeName = current?.sede_nombre || sedes.find(s=>s.id===current?.sede_id)?.nombre
 
   return (
     <div className='modal-overlay'>
-      <div role="dialog" aria-modal="true" aria-label={isNew ? 'Nuevo vehículo' : `Ficha de ${current.nombre}`} style={{ background:'var(--surface)', border:'1px solid rgba(57,255,20,0.08)', borderRadius:6, padding:'0 1.25rem 1rem', width:'100%', maxWidth:1180, maxHeight:'94vh', overflowY:'auto' }}>
+      <div role="dialog" aria-modal="true" aria-label={isNew ? 'Nuevo vehículo' : `Ficha de ${current.nombre}`} style={{ background:'var(--surface)', border:'1px solid rgba(57,255,20,0.08)', borderRadius:6, padding:'0 1.25rem 1rem', width:'100%', maxWidth:1600, maxHeight:'94vh', overflowY:'auto' }}>
 
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12, padding:'1rem 0', position:'sticky', top:0, zIndex:2, background:'var(--surface)', borderBottom:'1px solid rgba(57,255,20,0.15)', marginBottom:'1rem' }}>
           <div>
@@ -159,75 +139,16 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
           <div className="flex flex-wrap gap-2 justify-end">
             {!isNew && !editing && <VehicleQrButton vehicle={current}/>}
             {!isNew && !editing && <button type="button" className="btn-primary" onClick={() => documentsRef.current?.scrollIntoView({ behavior:'smooth', block:'start' })}>Documentación</button>}
-            {!isNew && !editing && canEdit && <button type="button" className="btn-ghost" disabled={loadingPlanes || !report} onClick={() => setEditing(true)}>Editar datos</button>}
             <button aria-label="Cerrar ficha" onClick={onClose} style={{ background:'none', border:'none', color:'var(--text-dim)', cursor:'pointer', fontSize:'1.2rem', marginLeft:8 }}>✕</button>
           </div>
         </div>
 
         {!isNew && !editing ? (
-          <div>
-            <VehicleReadingSummary report={report} loading={loadingPlanes} error={err}/>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 1.5rem' }}>
-              <Field label="Marca / Modelo" value={[current.marca, current.modelo].filter(Boolean).join(' ')} />
-              <Field label="Categoría" value={current.categoria} />
-              <Field label="Bien concesionado" value={concesionLabel(current.bien_concesionado)} />
-              {current.bien_concesionado === true && <><Field label="Entidad concedente" value={current.concesion_propietario || 'Sin registrar'} /><Field label="Contrato / acta" value={current.concesion_referencia || 'Sin referencia'} /></>}
-              <Field label="Sede / Unidad" value={sedeName} />
-              <Field label="Responsable" value={current.responsable} />
-              <Field label="Dominio" value={current.dominio} />
-              <Field label="Año" value={current.anio} />
-              <Field label="Combustible" value={current.combustible} />
-              <Field label="Proveedor habitual" value={current.proveedor_nombre} />
-              {current.datos_en_notas && <p>Año/combustible recuperados de notas históricas; editá para confirmar los campos estructurados.</p>}
-            </div>
-            <p style={{ color:'var(--phosphor)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.1em', margin:'0.5rem 0 0.75rem', borderTop:'1px solid rgba(57,255,20,0.08)', paddingTop:'0.75rem', fontFamily:"'Roboto Mono',monospace" }}>Documentación</p>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 1.5rem' }}>
-              {DOCS.map(d => <VencChip key={d.key} label={`Venc. ${d.label}`} fecha={vehiculo[d.key]} />)}
-            </div>
-
-            <div ref={documentsRef} style={{ marginTop:'1rem', scrollMarginTop:110 }}>
-              <DocumentacionChecklist
-                entityType="vehiculo"
-                entityId={current.id}
-                template={getVehiculoDocumentacionTemplate(sedeName)}
-                canEdit={canEdit}
-                wide
-                title="Documentación auditoría / flota"
-              />
-            </div>
-
-            <p style={{ color:'var(--phosphor)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.1em', margin:'0.5rem 0 0.75rem', borderTop:'1px solid rgba(57,255,20,0.08)', paddingTop:'0.75rem', fontFamily:"'Roboto Mono',monospace" }}>Mantenimiento Preventivo</p>
-            {loadingPlanes ? (
-              <p style={{ color:'var(--text-dim)', fontSize:'0.7rem' }}>Cargando...</p>
-            ) : planes.length === 0 ? (
-              <p style={{ color:'var(--text-dim)', fontSize:'0.75rem' }}>Sin plan preventivo asignado</p>
-            ) : (
-              planes.map(p => {
-                const d = p.proxima_fecha ? Math.ceil((new Date(p.proxima_fecha) - new Date()) / 86400000) : null
-                const color = d === null ? 'var(--text-dim)' : d < 0 ? '#FF2A2A' : d <= 7 ? '#F59E0B' : '#39FF14'
-                return (
-                  <div key={p.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'0.5rem' }}>
-                    <div>
-                      <p style={{ color:'var(--text)', fontSize:'0.8rem', margin:0 }}>{p.nombre}</p>
-                      <p style={{ color:'var(--text-dim)', fontSize:'0.65rem', margin:0 }}>{p.descripcion && <span>{p.descripcion}<br/></span>}{p.frecuencia}{p.ultimo_realizado ? ` · último: ${fmtFecha(p.ultimo_realizado)}` : ''}</p>
-                    </div>
-                    <span style={{ color, fontSize:'0.72rem', fontFamily:'monospace', whiteSpace:'nowrap' }}>
-                      {d === null ? '—' : d < 0 ? `${Math.abs(d)}d vencido` : d === 0 ? 'Hoy' : `en ${d}d`}
-                    </span>
-                  </div>
-                )
-              })
-            )}
-
-            <FlotaHistorial report={report} />
-            {current.notas_tecnico && <div><h3>Observaciones técnicas</h3><p style={{whiteSpace:'pre-wrap'}}>{current.notas_tecnico}</p></div>}
-            {current.notas && (
-              <div style={{ borderTop:'1px solid rgba(57,255,20,0.08)', paddingTop:'0.75rem', marginTop:'0.25rem' }}>
-                <p style={LABEL_S}>Notas</p>
-                <p style={{ color:'var(--text-dim)', fontSize:'0.8rem', margin:0, lineHeight:1.5 }}>{current.notas}</p>
-              </div>
-            )}
-          </div>
+          <FleetVehicleDetail report={report} loading={loadingPlanes} error={err} canEdit={canEdit} canControl={!isQualityOnlyProfile(perfil) && (canEdit || ['operario','sede','grupo'].includes(rol))}
+            onEdit={() => setEditing(true)} onRefresh={async()=>{setLoadingPlanes(true);setErr(null);try{const [data]=await loadVehicleReport([{id:vehiculo.id}]);setReport(data);setForm(data.vehicle);setPlanes(data.plans.filter(p=>p.activo!==false))}catch(e){setErr(e.message)}finally{setLoadingPlanes(false)}}}
+            onCreateNovedad={onCreateNovedad ? ()=>onCreateNovedad({type:'vehiculo',id:current.id,label:current.nombre,sedeId:current.sede_id,sedeLabel:current.sede_nombre,returnModule:'flota'}) : null}
+            documents={<div ref={documentsRef}><DocumentacionChecklist entityType="vehiculo" entityId={current.id} template={getVehiculoDocumentacionTemplate(sedeName)} canEdit={canEdit} wide title="Documentación auditoría / flota"/></div>}
+          />
         ) : (
           <>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 1rem' }}>
@@ -252,14 +173,7 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
             </div>
             <div style={{ display:'grid', gridTemplateColumns:isNew ? '1fr' : '1fr 1fr', gap:'0 1rem' }}>
               <div style={ROW_S}><label style={LABEL_S}>Responsable</label><input value={form.responsable||''} onChange={e=>set('responsable',e.target.value)} style={INPUT_S} placeholder="Ej: Juan Pérez" /></div>
-              {!isNew && <div style={ROW_S}>
-                <label style={LABEL_S}>Estado</label>
-                <select value={form.estado} onChange={e=>set('estado',e.target.value)} style={INPUT_S}>
-                  <option value="operativo">Operativo</option>
-                  <option value="en_reparacion">En Reparación</option>
-                  <option value="baja">Baja</option>
-                </select>
-              </div>}
+
             </div>
 
             <p style={{ color:'var(--phosphor)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:'0.75rem', marginTop:'0.5rem', fontFamily:"'Roboto Mono',monospace" }}>Documentación</p>
@@ -273,6 +187,7 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label>Foto del vehículo (URL HTTPS)<input type="url" style={INPUT_S} value={form.foto_url||''} onChange={e=>set('foto_url',e.target.value)}/></label>
               <label>Combustible<input style={INPUT_S} value={form.combustible||''} onChange={e=>set('combustible',e.target.value)}/></label>
               <label>Última lectura (km)<input type="number" min="0" style={INPUT_S} value={form.km_actual??''} onChange={e=>set('km_actual',e.target.value===''?null:Number(e.target.value))}/></label>
               <label>Fecha de lectura<input type="date" style={INPUT_S} value={form.km_lectura_fecha||''} onChange={e=>set('km_lectura_fecha',e.target.value)}/></label>
@@ -286,13 +201,7 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
         {err && <p style={{ color:'#FF2A2A', fontSize:'0.8rem', marginBottom:'1rem' }}>{err}</p>}
 
         <div style={{ display:'flex', gap:'0.75rem', justifyContent:'flex-end', marginTop:'1rem' }}>
-          {!isNew && !editing && <button onClick={() => onReport(vehiculo)} className='btn-ghost'>Informe PDF</button>}
-          {!isNew && !editing && onCreateNovedad && current?.sede_id && (
-            <button onClick={() => onCreateNovedad({ type:'vehiculo', id:current.id, label:current.nombre, sedeId:current.sede_id, sedeLabel:sedeName, returnView:'mntFlotaGestion' })} className='btn-primary'>+ Crear novedad</button>
-          )}
-          {!isNew && !editing && canEdit && (
-            <button disabled={loadingPlanes || !report} onClick={() => setEditing(true)} className='btn-primary'>Editar</button>
-          )}
+          {!isNew && !editing && onReport && <button onClick={() => onReport(vehiculo)} className='btn-ghost'>Informe PDF</button>}
           {(isNew || editing) && (
             <>
               <button onClick={() => { if(editing){setForm(current);setChanged([]);setEditing(false)}else onClose() }} className='btn-ghost'>Cancelar</button>

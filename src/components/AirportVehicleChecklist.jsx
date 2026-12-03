@@ -38,7 +38,7 @@ export default function AirportVehicleChecklist({activoId=null,onBack}) {
     respuestas:Object.fromEntries(Object.entries(form.respuestas).map(([key,value])=>[key,value==='critico'?'nc':value])),
     observaciones:[form.observaciones,...AIRPORT_ITEMS.flatMap(item=>{
       const detail=form.observaciones_puntos[item.id]
-      return detail ? [`${item.label} · ${form.respuestas[item.id]}: ${detail.texto}${detail.ticket_id ? ' (ticket '+detail.ticket_id+')' : ''}`] : []
+      return detail ? [`${item.label} · ${form.respuestas[item.id]}: ${detail.texto}${detail.ticket_id ? ' (ticket '+detail.ticket_id+')'+(detail.hallazgo_id?' [hallazgo '+detail.hallazgo_id+']':'') : ''}`] : []
     })].filter(Boolean).join('\n')
   })
   const identity=AIRPORT_VEHICLES.find(v=>v.id===selectedId)

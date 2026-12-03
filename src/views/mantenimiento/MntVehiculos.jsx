@@ -87,6 +87,7 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
     setSaving(true); setErr(null)
     const payload = {
       ...form,
+      ...(savedTicket?.activo_id ? {activo_id:savedTicket.activo_id,activo_nombre:savedTicket.activo_nombre,sede_id:savedTicket.sede_id,sede:savedTicket.sede} : {}),
       estado: vehiculoEstadoToDb(form.estado),
       categoria: savedTicket?.categoria || 'Vehiculos',
       lectura_km: form.lectura_km !== '' ? parseInt(form.lectura_km) : null,
@@ -136,9 +137,9 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
                 <div>
                   <label style={LBL}>Patente / Vehículo *</label>
                   {isNew ? (
-                    <input list="patentes-list" style={INP} value={form.activo_nombre} onChange={e=>set('activo_nombre',e.target.value.toUpperCase())} placeholder="AA239RK"/>
+                    <input readOnly={!!savedTicket?.activo_id} list="patentes-list" style={INP} value={form.activo_nombre} onChange={e=>set('activo_nombre',e.target.value.toUpperCase())} placeholder="AA239RK"/>
                   ) : (
-                    <input style={INP} value={form.activo_nombre} onChange={e=>set('activo_nombre',e.target.value.toUpperCase())}/>
+                    <input readOnly={!!savedTicket?.activo_id} style={INP} value={form.activo_nombre} onChange={e=>set('activo_nombre',e.target.value.toUpperCase())}/>
                   )}
                   <datalist id="patentes-list">
                     {(patentes||[]).map(p=><option key={p} value={p}/>)}
@@ -196,7 +197,7 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
                 </div>
                 <div>
                   <label style={LBL}>Sede / Ubicación</label>
-                  <input style={INP} value={form.sede} onChange={e=>set('sede',e.target.value)} placeholder="Sede de origen"/>
+                  <input readOnly={!!savedTicket?.activo_id} style={INP} value={form.sede} onChange={e=>set('sede',e.target.value)} placeholder="Sede de origen"/>
                 </div>
               </div>
 

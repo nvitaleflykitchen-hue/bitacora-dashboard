@@ -8,7 +8,7 @@ import {loadAirportHistory} from '../lib/airportChecklistApi'
 import {isAirportVehicle} from '../lib/airportChecklist'
 import {fleetToday,closedTicket,FLEET_TZ} from '../lib/flotaModel'
 const day=v=>new Intl.DateTimeFormat('en-CA',{timeZone:FLEET_TZ}).format(new Date(v))
-export default function FleetChecklistDashboard({onStart}){
+export default function FleetChecklistDashboard({onStart,onOpenVehicle}){
  const {allowedSedeIds}=useAuth(),[vehicles,V]=useState([]),[checks,C]=useState([]),[tickets,T]=useState([]),[error,E]=useState(''),[busy,B]=useState(true)
  const [site,S]=useState(''),[vehicle,A]=useState(''),[from,F]=useState(fleetToday()),[to,U]=useState(fleetToday())
  const load=async()=>{B(true);E('');try{
@@ -40,7 +40,7 @@ export default function FleetChecklistDashboard({onStart}){
  ].map(([label,value])=><article className="glass p-4" key={label}><p>{label}</p><strong style={{fontSize:28,color:'var(--phosphor)'}}>{value}</strong></article>)}</div>
  <p style={{marginTop:12}}>Controladas y pendientes cuentan unidades únicas hoy, incluyendo las que están en reparación. Completar un checklist no habilita el vehículo.</p>
  <h3 style={{marginTop:24}}>Problemas más frecuentes del período</h3>{Object.keys(counts).length?Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=><p key={k}>{k.replaceAll('_',' ')}: {n}</p>):<p>Sin no conformidades registradas en el período.</p>}
- <h3 style={{marginTop:24}}>Estado por vehículo</h3>{visible.map(v=>{const last=checks.filter(c=>c.activo_id===v.id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];return <div className="glass p-3" key={v.id} style={{marginTop:8,display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div><strong>{v.nombre}</strong><p>{v.sede_nombre} · {v.estado} · Último control: {last?.fecha||'Sin controles'} · {today.has(v.id)?'Controlado hoy':'Pendiente hoy'}</p></div><button className="btn-ghost" onClick={()=>onStart(v.id)}>Realizar control</button></div>})}
+ <h3 style={{marginTop:24}}>Estado por vehículo</h3>{visible.map(v=>{const last=checks.filter(c=>c.activo_id===v.id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];return <div className="glass p-3" key={v.id} style={{marginTop:8,display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div><strong>{v.nombre}</strong><p>{v.sede_nombre} · {v.estado} · Último control: {last?.fecha||'Sin controles'} · {today.has(v.id)?'Controlado hoy':'Pendiente hoy'}</p></div><div style={{display:"flex",gap:8}}>{onOpenVehicle&&<button className="btn-primary" onClick={()=>onOpenVehicle(v.id)}>Ver ficha</button>}<button className="btn-ghost" onClick={()=>onStart(v.id)}>Realizar control</button></div></div>})}
  <h3 style={{marginTop:24}}>Historial del período ({rows.length})</h3>{rows.map(c=><details className="glass p-3" key={c.id}><summary>{checklistDateTime(c.creado_at || c.fecha)} · {vehicles.find(v=>v.id===c.activo_id)?.nombre} · {c.conductor||'Sin responsable'} · {c.estado}</summary><p>{c.observaciones||'Sin observaciones'}</p>{Object.entries(c.respuestas||{}).map(([k,v])=><p key={k}>{k}: {v}</p>)}</details>)}
  </>}
  </section>

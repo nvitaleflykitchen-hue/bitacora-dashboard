@@ -37,7 +37,7 @@ const TABS = [
   { id:'contactos', label:'Contactos' },
 ]
 
-export default function FlotaHub({ onNavigate, focusId, focusType }) {
+export default function FlotaHub({ onNavigate, focusId, focusType, onCreateNovedad }) {
   const { rol } = useAuth()
   const tabs = TABS.filter(tab => !tab.hideFor?.includes(rol))
   const [activeTab, setActiveTab] = useState(() => ({
@@ -47,11 +47,12 @@ export default function FlotaHub({ onNavigate, focusId, focusType }) {
     documento_flota:'documentos',
   }[focusType] || 'resumen'))
   const ActiveView = VIEWS[activeTab] || FlotaResumen
+  const [vehicleFocus,setVehicleFocus]=useState(null)
 
   return (
     <WorkspaceTabs title="Flota" subtitle="Vehículos, matafuegos, documentación y mantenimiento preventivo" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} rightSlot={<ContactosQuickBtn modulo="flota" />}>
       <Suspense fallback={<p role="status" className="p-4">Cargando…</p>}>
-        <ActiveView onNavigate={onNavigate} onGoTab={setActiveTab} focusId={focusId} />
+        <ActiveView onNavigate={onNavigate} onGoTab={setActiveTab} focusId={activeTab==='vehiculos'?(vehicleFocus||focusId):focusId} onOpenVehicle={id=>{setVehicleFocus(id);setActiveTab('vehiculos')}} onCreateNovedad={onCreateNovedad} />
       </Suspense>
     </WorkspaceTabs>
   )

@@ -767,3 +767,10 @@ No se auditó línea por línea cada vista de escritorio/mobile para confirmar q
 - Activación pendiente: la migración de integraciones no fue aplicada; requiere revisión y aprobación de AGENTS.md §0.3. Los grants antiguos deben reconectarse. El conector Vercel no pudo acceder al equipo histórico; no se verificó el despliegue en servicio ni los pilotos reales Claude/ChatGPT.
 - Alcance: catálogo inicial de diez consultas/cuatro escrituras ordinarias; no cubre adjuntos, borrados, aprobaciones ni exportaciones sensibles. Ver INTEGRACIONES_RELEVAMIENTO.md.
 
+
+
+## Flota: concurrencia y rehabilitación (2026-12-03)
+
+**Severidad: alta.** La confirmación de hallazgos consultaba tickets y luego insertaba desde el navegador: dos controles concurrentes podían duplicar una falla. El editor también permitía cambiar de reparación a operativo sin motivo ni evidencia. Verificado por revisión de ChecklistFindings y saveFleetVehicle; pruebas aisladas en Postgres WASM.
+
+Corrección: RPC transaccional con bloqueo por vehículo, identificador idempotente y reutilización de ticket abierto; escalamiento a crítica y restricción. La rehabilitación requiere permiso por rol/sede, ausencia de tickets críticos abiertos, ticket resuelto, motivo y evidencia HTTPS. Trigger de activos y visitas históricas inmutables conservan autor/fecha/cambios de estado, sede, responsable y km. Migración `20261203105421_flota_operacion_auditada.sql`, autorizada explícitamente por el usuario el 2026-12-03. No cambia RLS ni corrige retroactivamente inconsistencias históricas; la ficha las señala.

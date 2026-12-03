@@ -84,9 +84,9 @@ function KPI({ label, value, sub, color }) {
   )
 }
 
-export default function FlotaChecklist() {
+export default function FlotaChecklist({onOpenVehicle}={}) {
   const [mode,setMode]=useState(null)
-  if(mode===null)return <FleetChecklistDashboard onStart={id=>setMode(id||'general')}/>
+  if(mode===null)return <FleetChecklistDashboard onStart={id=>setMode(id||'general')} onOpenVehicle={onOpenVehicle}/>
   if(isAirportVehicle(mode))return <AirportVehicleChecklist activoId={mode} onBack={()=>setMode(null)}/>
   if(mode==='airport')return <AirportVehicleChecklist onBack={()=>setMode(null)}/>
   return <div style={{height:'100%',overflow:'auto'}}><button className="btn-ghost" onClick={()=>setMode('airport')}>Control de gran porte</button><GeneralFlotaChecklist activoId={mode==='general'?null:mode} onBack={()=>setMode(null)}/></div>
