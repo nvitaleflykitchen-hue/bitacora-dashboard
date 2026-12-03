@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { loadAirportPhotos } from "../lib/airportChecklistApi";
 
 export default function FleetControlEvidence({ control }) {

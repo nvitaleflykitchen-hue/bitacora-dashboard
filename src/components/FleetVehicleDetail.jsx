@@ -359,7 +359,7 @@ export default function FleetVehicleDetail({
           <History size={18} />
           Historial
         </button>
-        {onCreateNovedad && (
+        {onCreateNovedad && canControl && (
           <button className="btn-ghost" onClick={onCreateNovedad}>
             <Plus size={17} />
             Registrar novedad

@@ -202,12 +202,6 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
 
         <div style={{ display:'flex', gap:'0.75rem', justifyContent:'flex-end', marginTop:'1rem' }}>
           {!isNew && !editing && onReport && <button onClick={() => onReport(vehiculo)} className='btn-ghost'>Informe PDF</button>}
-          {!isNew && !editing && onCreateNovedad && current?.sede_id && (
-            <button onClick={() => onCreateNovedad({ type:'vehiculo', id:current.id, label:current.nombre, sedeId:current.sede_id, sedeLabel:sedeName, returnView:'mntFlotaGestion' })} className='btn-primary'>+ Crear novedad</button>
-          )}
-          {!isNew && !editing && canEdit && (
-            <button disabled={loadingPlanes || !report} onClick={() => setEditing(true)} className='btn-primary'>Editar</button>
-          )}
           {(isNew || editing) && (
             <>
               <button onClick={() => { if(editing){setForm(current);setChanged([]);setEditing(false)}else onClose() }} className='btn-ghost'>Cancelar</button>
