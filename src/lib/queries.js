@@ -331,6 +331,7 @@ export async function getCapa(filtros = {}) {
       "*, no_conformidades(codigo, descripcion, sede_nombre), sedes(id, nombre)",
     )
     .order("codigo", { ascending: true });
+  if (filtros.no_conformidad_id) query = query.eq("no_conformidad_id", filtros.no_conformidad_id);
   if (filtros.tipo) query = query.eq("tipo", filtros.tipo);
   if (filtros.estado) query = query.eq("estado", filtros.estado);
   if (filtros.responsable)
