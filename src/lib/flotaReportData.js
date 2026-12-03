@@ -18,7 +18,7 @@ export async function readAll(query) {
 
 function parseChecklist(row) {
   if (!String(row.observacion || '').startsWith(CHECKLIST_PREFIX)) return null
-  try { return { ...JSON.parse(row.observacion.slice(CHECKLIST_PREFIX.length)), fecha:row.fecha, visitante:row.visitante } }
+  try { return { ...JSON.parse(row.observacion.slice(CHECKLIST_PREFIX.length)), id:row.id, fecha:row.fecha, visitante:row.visitante } }
   catch { return null }
 }
 
@@ -52,6 +52,8 @@ export function groupVehicleReport(vehicles, rows) {
       news:news.filter(row => !row.registro_id),
       scaleReports:news.filter(row => row.registro_id).map(row => ({ ...row, sourceReport:reportsById.get(String(row.registro_id)) || null })),
       checks,
+      findings:rows.visits.filter(row=>String(row.activo_id)===id && String(row.observacion||'').startsWith('HALLAZGO_VEHICULO::')),
+      stateHistory:rows.visits.filter(row=>String(row.activo_id)===id && String(row.observacion||'').startsWith('ESTADO_VEHICULO::')),
       extinguishers:rows.extinguishers.filter(row => String(row.activo_id) === id),
     }
   })
@@ -73,7 +75,7 @@ export async function loadVehicleReport(vehicles) {
     readAll(supabase.from('mnt_matafuegos').select('*').in('activo_id',ids).order('id')),
   ])
   const airportChecks=(await Promise.all(ids.filter(isAirportVehicle).map(loadAirportHistory))).flat()
-  visits.push(...airportChecks.map(c=>({activo_id:c.activo_id,fecha:c.creado_at,visitante:c.responsable,observacion:CHECKLIST_PREFIX+JSON.stringify({...c,conductor:c.responsable,estado:c.resultado,observaciones:c.observaciones})})))
+  visits.push(...airportChecks.map(c=>({id:c.id,activo_id:c.activo_id,fecha:c.creado_at,visitante:c.responsable,observacion:CHECKLIST_PREFIX+JSON.stringify({...c,conductor:c.responsable,estado:c.resultado,observaciones:c.observaciones})})))
   const planIds = plans.map(p => p.id)
   const reportIds = [...new Set(news.map(n => n.registro_id).filter(Boolean))]
   const reports = reportIds.length ? await readAll(db().from('registros').select('id,fecha_reporte,reportante,email_reportante,sede_id,sede_nombre,turno').in('id',reportIds).order('id')) : []

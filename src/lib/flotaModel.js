@@ -47,9 +47,10 @@ export function fleetWarnings(v,docs,plans) {
   if(!v.km_lectura_fecha) warnings.push('La ficha no tiene fecha estructurada de lectura. Se informa la última lectura con fecha disponible, no el odómetro actual.')
   return warnings
 }
-export const FLEET_EDIT_FIELDS = ['nombre','dominio','marca','modelo','anio','combustible','km_actual','km_lectura_fecha','sede_id','categoria','responsable','estado','proveedor_servicio_id','vencimiento_seguro','vencimiento_vtv','vencimiento_senasa','vencimiento_rmtsa','numero_poliza','notas','notas_tecnico','ubicacion_detalle','bien_concesionado','concesion_propietario','concesion_referencia']
+export const FLEET_EDIT_FIELDS = ['foto_url','nombre','dominio','marca','modelo','anio','combustible','km_actual','km_lectura_fecha','sede_id','categoria','responsable','estado','proveedor_servicio_id','vencimiento_seguro','vencimiento_vtv','vencimiento_senasa','vencimiento_rmtsa','numero_poliza','notas','notas_tecnico','ubicacion_detalle','bien_concesionado','concesion_propietario','concesion_referencia']
 export function fleetPatch(form,changed) {
   const payload={}
+  if(changed.includes('foto_url') && form.foto_url && !/^https:\/\//.test(form.foto_url)) throw Error('La fotografía debe usar un enlace HTTPS.')
   for (const key of changed) if(FLEET_EDIT_FIELDS.includes(key)) payload[key]=form[key]==='' ? null : form[key]
   if(payload.anio!=null && (!Number.isInteger(Number(payload.anio)) || Number(payload.anio)<1900 || Number(payload.anio)>new Date().getFullYear()+1)) throw Error('Revisá el año de fabricación.')
   if(payload.km_actual!=null && (!Number.isInteger(Number(payload.km_actual)) || Number(payload.km_actual)<0)) throw Error('Revisá el kilometraje.')

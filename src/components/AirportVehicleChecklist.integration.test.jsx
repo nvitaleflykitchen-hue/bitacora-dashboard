@@ -10,9 +10,10 @@ const vehicle={...AIRPORT_VEHICLES[0],nombre:'Hyundai - JDN 192',sede_id:21,sede
 beforeEach(()=>{cleanup();vi.clearAllMocks();api.loadAirportVehicles.mockResolvedValue([vehicle]);api.loadAirportHistory.mockResolvedValue([]);api.uploadAirportPhoto.mockResolvedValue();api.saveAirportChecklist.mockImplementation(async(id,asset,form)=>({...form,id,activo_id:asset,fecha:'2026-11-18',creado_at:new Date().toISOString(),creado_por:'operator',responsable:'Responsable real',resultado:'sin_novedades'}))})
 async function fill(){await screen.findByRole('heading',{name:'JDN192'});fireEvent.change(screen.getByLabelText('Kilometraje'),{target:{value:'100'}});fireEvent.change(screen.getByLabelText('Combustible'),{target:{value:'1/2'}});for(const item of AIRPORT_ITEMS)fireEvent.click(within(screen.getByRole('group',{name:item.label})).getByRole('button',{name:'OK'}))}
 
-const tickets=vi.hoisted(()=>({getTickets:vi.fn(),createTicket:vi.fn(),updateTicket:vi.fn()}))
+const tickets=vi.hoisted(()=>({getTickets:vi.fn(),createTicket:vi.fn(),updateTicket:vi.fn(),rpc:vi.fn()}))
 vi.mock('../lib/queries',()=>tickets)
-beforeEach(()=>{tickets.getTickets.mockResolvedValue([]);tickets.createTicket.mockResolvedValue({id:'test-ticket',estado:'abierto',descripcion:'Prueba aislada'});tickets.updateTicket.mockResolvedValue({id:'test-ticket'})})
+vi.mock('../lib/supabase',()=>({supabase:{rpc:tickets.rpc}}))
+beforeEach(()=>{tickets.rpc.mockResolvedValue({data:{id:'test-ticket',estado:'abierto',descripcion:'Prueba aislada'}});tickets.getTickets.mockResolvedValue([]);tickets.createTicket.mockResolvedValue({id:'test-ticket',estado:'abierto',descripcion:'Prueba aislada'});tickets.updateTicket.mockResolvedValue({id:'test-ticket'})})
 it('completa y guarda dos controles conformes el mismo día sin turno',async()=>{
  render(<AirportVehicleChecklist activoId={vehicle.id}/>);await fill()
  expect(screen.queryByLabelText('Turno')).not.toBeInTheDocument()
@@ -31,7 +32,7 @@ it('NC abre observación, genera ticket y guarda el control completo',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Confirmar observación y ticket'}))
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
  fireEvent.click(screen.getByRole('button',{name:'Guardar control'}));await screen.findByRole('heading',{name:'Control guardado'})
- expect(tickets.createTicket).toHaveBeenCalledTimes(1)
+ expect(tickets.rpc).toHaveBeenCalledTimes(1)
  expect(api.saveAirportChecklist.mock.calls[0][2]).toMatchObject({respuestas:{cabina:'nc'},observaciones:expect.stringContaining('Suciedad en cabina')})
 })
 it('permite corregir Crítico a OK sin conservar una NC en el control ni cerrar el ticket',async()=>{

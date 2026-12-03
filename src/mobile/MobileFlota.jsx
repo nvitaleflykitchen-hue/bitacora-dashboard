@@ -1,20 +1,22 @@
+import VehicleQrButton from '../components/VehicleQrButton'
+import FleetVehicleDetail from '../components/FleetVehicleDetail'
+import { useAuth } from '../lib/auth'
+import { isQualityOnlyProfile } from '../lib/access'
 import VehicleReportOptions, {defaultReportOptions} from '../components/VehicleReportOptions'
 import { loadVehicleReport } from '../lib/flotaReportData'
 import { downloadVehicleReportPdf } from '../lib/flotaReportPdf'
-import { vehicleIdentity, fleetToday, fleetDate } from '../lib/flotaModel'
-import FlotaHistorial from '../components/FlotaHistorial'
-import VehicleReadingSummary from '../components/VehicleReadingSummary'
-import VehicleQrButton from '../components/VehicleQrButton'
+import { fleetToday } from '../lib/flotaModel'
 import React, { lazy, Suspense, useState, useEffect } from 'react'
-import { getActivos, getPoes } from '../lib/queries'
+import { getActivos, getPoes, getSedes } from '../lib/queries'
 import { ACTIVO_ESTADO_COLOR, DOC_ESTADO_COLOR } from '../lib/estados'
 import { toast } from '../lib/feedback'
 import { mensajeError } from '../lib/errores'
 import SkeletonTable from '../components/SkeletonTable'
 import EmptyState from '../components/EmptyState'
-import { Car, FileText, ChevronLeft, AlertTriangle, MapPin } from 'lucide-react'
+import { Car, FileText, AlertTriangle, MapPin } from 'lucide-react'
 import { useBackHandler } from '../lib/backStack'
 
+const VehicleEditor=lazy(()=>import('../views/mantenimiento/MntFlotaGestion').then(m=>({default:m.VehiculoModal})))
 const EstacionesEdenred = lazy(() => import('../views/flota/EstacionesEdenred'))
 
 // Flota mobile: vehículos con estado y vencimientos, y documentos/POEs.
@@ -41,6 +43,9 @@ function estadoVencimientos(v) {
 }
 
 export default function MobileFlota({ focusContext, onCreateNovedad }) {
+  const { rol, perfil, allowedSedeIds } = useAuth()
+  const canEdit=!isQualityOnlyProfile(perfil)&&["admin","editor","encargado","flota"].includes(rol)
+  const [editing,setEditing]=useState(false),[sedes,setSedes]=useState([])
   const focusType = focusContext?.type
   const focusId = focusContext?.id
   const [tab, setTab] = useState('vehiculos')
@@ -55,7 +60,7 @@ export default function MobileFlota({ focusContext, onCreateNovedad }) {
   useBackHandler(() => setSel(null), !!sel)
 
   useEffect(() => {
-    Promise.all([getActivos({ tipo: 'VEHICULO' }), getPoes()])
+    Promise.all([Array.isArray(allowedSedeIds)&&!allowedSedeIds.length?[]:getActivos({ tipo: 'VEHICULO', ...(allowedSedeIds?.length?{sedeIds:allowedSedeIds}:{}) }), getPoes()])
       .then(([v, d]) => {
         const lista = (v || []).filter(a => a.tipo === 'VEHICULO')
         setVehiculos(lista)
@@ -64,59 +69,20 @@ export default function MobileFlota({ focusContext, onCreateNovedad }) {
       })
       .catch(e => toast.error(mensajeError(e)))
       .finally(() => setLoading(false))
-  }, [focusType, focusId])
+  }, [focusType, focusId, allowedSedeIds])
 
   if (sel) {
-    const vehicle=report?.vehicle || vehicleIdentity(sel)
-    const docsVehiculo = docs.filter(d => d.activo_id === sel.id)
-    return (
-      <div className="mobile-scroll" style={{ padding: '0.75rem 1rem', height: '100%' }}>
-        <button onClick={() => setSel(null)} style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'none', border: 'none', color: 'var(--phosphor)', fontSize: '0.75rem', fontWeight: 700, padding: 0, marginBottom: 12 }}>
-          <ChevronLeft size={15} /> Flota
-        </button>
-        <h2 style={{ color: 'var(--text)', fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>{vehicle.nombre}</h2>
-        <VehicleQrButton vehicle={vehicle}/>
-        <p style={{ color: 'var(--text-dim)', fontSize: '0.7rem', margin: '4px 0 14px' }}>
-          {vehicle.marca || ''} {vehicle.modelo || ''} · {vehicle.sede_nombre || vehicle.sede || '—'}
-        </p>
-        <p>Dominio: {vehicle.dominio || 'Sin registrar'} · Año: {vehicle.anio || 'Sin registrar'} · Combustible: {vehicle.combustible || 'Sin registrar'}</p>
-        {reportError && <p role="alert">No se pudo cargar toda la ficha: {reportError}</p>}
-        <VehicleReadingSummary report={report} loading={!report && !reportError} error={reportError}/>
-        {!report && !reportError && <p>Cargando historial y documentación…</p>}
-        {report && <><VehicleReportOptions value={reportOptions} onChange={setReportOptions}/><button className="btn-primary" onClick={async()=>{try {if(reportOptions.from && reportOptions.to && reportOptions.from > reportOptions.to)throw new Error('La fecha Desde no puede ser posterior a Hasta.');const data=await loadVehicleReport([sel]);downloadVehicleReportPdf(data,data[0].vehicle.sede_nombre,reportOptions)}catch(e){setReportError(e.message)}}}>Informe PDF completo</button><FlotaHistorial report={report}/><h3>Documentación</h3>{report.documentation.map(d=><p key={d.codigo}>{d.titulo}: {d.fecha_vencimiento && d.fecha_vencimiento < hoy() ? 'Vencido por fecha' : d.estado || 'Sin cargar'} · {fleetDate(d.fecha_vencimiento)}</p>)}<h3>Preventivos</h3>{report.plans.map(p=><p key={p.id}>{p.nombre} · {p.activo===false?'Inactivo':p.estado} · {fleetDate(p.proxima_fecha)} · {p.descripcion}</p>)}<p>{vehicle.notas_tecnico}</p></>}
-        {onCreateNovedad && sel.sede_id && <button className="btn-primary w-full" style={{ marginBottom:12, minHeight:44 }} onClick={() => onCreateNovedad({ type:'vehiculo', id:sel.id, label:sel.nombre, sedeId:sel.sede_id, sedeLabel:sel.sede_nombre, returnModule:'flota' })}>+ Crear novedad del vehículo</button>}
-        <div style={{ background: 'var(--surface)', borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '0.75rem' }}>
-          <p style={{ color: 'var(--text-dim)', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.06em', margin: '0 0 8px' }}>VENCIMIENTOS</p>
-          {VENCIMIENTOS.map(([campo, label]) => {
-            const d = diasHasta(vehicle[campo])
-            if (vehicle[campo] === null || vehicle[campo] === undefined) return null
-            const color = d === null ? 'var(--text-dim)' : d < 0 ? '#FF2A2A' : d <= 30 ? '#F59E0B' : '#39FF14'
-            return (
-              <div key={campo} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.3rem 0' }}>
-                <span style={{ color: 'var(--text)', fontSize: '0.75rem' }}>{label}</span>
-                <span style={{ color, fontSize: '0.72rem', fontWeight: 700 }}>
-                  {vehicle[campo]} {d !== null && (d < 0 ? `(vencido ${-d}d)` : `(${d}d)`)}
-                </span>
-              </div>
-            )
-          })}
-          {!VENCIMIENTOS.some(([c]) => vehicle[c]) && (
-            <p style={{ color: 'var(--text-dim)', fontSize: '0.72rem', margin: 0 }}>Sin vencimientos cargados.</p>
-          )}
-        </div>
-        <div style={{ background: 'var(--surface)', borderRadius: 10, padding: '0.85rem 1rem' }}>
-          <p style={{ color: 'var(--text-dim)', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.06em', margin: '0 0 8px' }}>DOCUMENTOS / POEs ({docsVehiculo.length})</p>
-          {docsVehiculo.length ? docsVehiculo.map(d => (
-            <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.3rem 0', gap: 8 }}>
-              <span style={{ color: 'var(--text)', fontSize: '0.75rem', flex: 1 }}>{d.titulo}</span>
-              <span style={{ color: DOC_ESTADO_COLOR[d.estado] || 'var(--text-dim)', fontSize: '0.68rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                {d.estado}{d.vencimiento ? ` · ${d.vencimiento}` : ''}
-              </span>
-            </div>
-          )) : <p style={{ color: 'var(--text-dim)', fontSize: '0.72rem', margin: 0 }}>Sin documentos asociados.</p>}
-        </div>
-      </div>
-    )
+    return <div className="mobile-scroll" style={{padding:12,height:'100%'}}>
+      <FleetVehicleDetail report={report} loading={!report&&!reportError} error={reportError} onBack={()=>setSel(null)}
+        canEdit={canEdit} onEdit={async()=>{try{setSedes(await getSedes(allowedSedeIds));setEditing(true)}catch(e){setReportError(e.message)}}}
+        canControl={!isQualityOnlyProfile(perfil)&&['admin','editor','encargado','flota','grupo','sede','operario'].includes(rol)}
+        onRefresh={async()=>{setReportError('');try{const [data]=await loadVehicleReport([{id:sel.id}]);setReport(data)}catch(e){setReportError(e.message)}}}
+        onCreateNovedad={onCreateNovedad&&sel.sede_id?()=>onCreateNovedad({type:'vehiculo',id:sel.id,label:sel.nombre,sedeId:sel.sede_id,sedeLabel:sel.sede_nombre,returnModule:'flota'}):null}
+        reportAction={<><VehicleQrButton vehicle={report?.vehicle||sel}/><button className="btn-ghost" onClick={async()=>{try{const data=await loadVehicleReport([sel]);downloadVehicleReportPdf(data,data[0].vehicle.sede_nombre,reportOptions)}catch(e){setReportError(e.message)}}}>Informe PDF completo</button></>}/>
+      {editing&&<Suspense fallback={<p>Cargando edición…</p>}><VehicleEditor initialEditing vehiculo={report.vehicle} sedes={sedes} onClose={()=>setEditing(false)} onSaved={async()=>{setEditing(false);try{const [data]=await loadVehicleReport([{id:sel.id}]);setReport(data)}catch(e){setReportError(e.message)}}}/></Suspense>}
+      <details><summary>Documentos / POEs del vehículo</summary>{docs.filter(d=>d.activo_id===sel.id).map(d=><p key={d.id}>{d.titulo} · {d.estado}</p>)}</details>
+      <details><summary>Opciones del informe</summary><VehicleReportOptions value={reportOptions} onChange={setReportOptions}/></details>
+    </div>
   }
 
   const lista = tab === 'vehiculos' ? vehiculos : docs
