@@ -1,5 +1,13 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## NC: CAPA omitidas en exportación (corregido 2026-12-02)
+
+- **Severidad:** media. La ficha no proporcionaba CAPA a las exportaciones, que tomaban una lista vacía por defecto.
+- **Verificación:** inspección de NCFicha y prueba unitaria con consulta simulada.
+- **Corrección:** ambas exportaciones cargan las acciones filtradas por no_conformidad_id y propagan errores de lectura.
+
+
+
 ## Integraciones: contenido sin desplazamiento en escritorio (corregido 2026-12-01)
 
 - **Severidad:** media. El contenedor de escritorio limita la altura y oculta el desbordamiento; Integraciones no tenía un área de desplazamiento propia.
@@ -758,3 +766,4 @@ No se auditó línea por línea cada vista de escritorio/mobile para confirmar q
 - Corrección local: ambos transportes usan una RPC cerrada con ejecutor NOLOGIN/NOBYPASSRLS, propietario distinto de tablas y claims restauradas. No hay fallback a lecturas privilegiadas. Se verificaron denegaciones RLS con PostgreSQL aislado y datos sintéticos.
 - Activación pendiente: la migración de integraciones no fue aplicada; requiere revisión y aprobación de AGENTS.md §0.3. Los grants antiguos deben reconectarse. El conector Vercel no pudo acceder al equipo histórico; no se verificó el despliegue en servicio ni los pilotos reales Claude/ChatGPT.
 - Alcance: catálogo inicial de diez consultas/cuatro escrituras ordinarias; no cubre adjuntos, borrados, aprobaciones ni exportaciones sensibles. Ver INTEGRACIONES_RELEVAMIENTO.md.
+
