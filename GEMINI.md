@@ -1,0 +1,2 @@
+# Antigravity — Fly Gestión
+Antes de cualquier tarea leé AGENTS.md y todos los documentos de docs/ai enumerados allí. Confirmá rama antigravity/* y tu worktree; nunca trabajes en main ni en el árbol de Codex. Seguí docs/ai/ANTIGRAVITY_SETUP.md para conexiones y mínimos privilegios. No ejecutes producción, no hagas merge ni despliegues sin autorización expresa. Terminá cada tarea actualizando docs/ai/HANDOFF.md con evidencia y limitaciones. No consideres documentación histórica como inventario vivo de permisos.

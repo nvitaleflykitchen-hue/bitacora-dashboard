@@ -13,3 +13,17 @@ supabase/.temp
 vitest.config.js.timestamp-*.mjs
 BITACORA.MD.docx
 .github/workflows/
+
+# Entornos y credenciales locales de agentes
+.env
+.env.*
+!.env.example
+!.env.*.example
+.agents/mcp_config.json
+.agent/mcp_config.json
+.mcp.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.local.json
