@@ -19,4 +19,4 @@ it('genera 11 tarjetas en la primera hoja y el resto en la siguiente, sin duplic
  expect(pdf.getPages().map(p=>p.node.Resources().lookup(PDFName.of('XObject'),PDFDict).keys().length)).toEqual([11,1])
  expect(pdf.getPage(0).getWidth()).toBeCloseTo(210*72/25.4)
  if(process.env.PASES_A4_PREVIEW){const {writeFileSync}=await import('node:fs');writeFileSync(process.env.PASES_A4_PREVIEW,bytes)}
-})
+}, 15000)

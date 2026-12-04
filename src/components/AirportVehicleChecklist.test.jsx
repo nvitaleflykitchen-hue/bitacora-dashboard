@@ -8,7 +8,16 @@ vi.mock('../lib/airportChecklistApi',()=>api)
 vi.mock('../lib/auth',()=>({useAuth:()=>({perfil:{id:'operator',nombre:'Responsable real'}})}))
 const vehicle={...AIRPORT_VEHICLES[0],nombre:'Hyundai - JDN 192',sede_id:21,sede_nombre:'Aeropuerto Córdoba',estado:'en_reparacion'}
 beforeEach(()=>{cleanup();vi.clearAllMocks();api.loadAirportVehicles.mockResolvedValue([vehicle]);api.loadAirportHistory.mockResolvedValue([]);api.uploadAirportPhoto.mockResolvedValue();api.saveAirportChecklist.mockImplementation(async(id,asset,form)=>({...form,id,activo_id:asset,fecha:'2026-11-16',creado_por:'operator',responsable:'Responsable real',resultado:'sin_novedades'}))})
-async function fill(){await screen.findByRole('heading',{name:'JDN192'});fireEvent.change(screen.getByLabelText('Kilometraje'),{target:{value:'100'}});fireEvent.change(screen.getByLabelText('Combustible'),{target:{value:'1/2'}});for(const item of AIRPORT_ITEMS)fireEvent.click(within(screen.getByRole('group',{name:item.label})).getByRole('button',{name:'OK'}))}
+async function fill(){
+ await screen.findByRole('heading',{name:'JDN192'})
+ fireEvent.change(screen.getByLabelText('Kilometraje'),{target:{value:'100'}})
+ fireEvent.change(screen.getByLabelText('Combustible'),{target:{value:'1/2'}})
+ for(const item of AIRPORT_ITEMS){
+  expect(document.getElementById(`aero-${item.id}`)).toHaveTextContent(item.label)
+  const group=document.querySelector(`[role="group"][aria-labelledby="aero-${item.id}"]`)
+  fireEvent.click(within(group).getByText('OK',{selector:'button'}))
+ }
+}
 it('permite guardar en reparación y exige responder sin preseleccionar OK',async()=>{
   render(<AirportVehicleChecklist activoId={vehicle.id}/>)
   await screen.findByRole('heading',{name:'JDN192'})

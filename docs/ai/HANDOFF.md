@@ -67,3 +67,23 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
 - Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados, incluyendo entrada/salida de Pantalla completa con botón y `Escape`) y `npm run build`.
 - DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+
+## 2026-12-04 — Antigravity estabiliza `AirportVehicleChecklist` y concurrencia Vitest en Windows
+- Objetivo: eliminar el timeout intermitente de 5 s en `AirportVehicleChecklist.integration.test.jsx` y la saturación de workers de Vitest/PGlite en equipos Windows multihilo sin debilitar aserciones ni tocar lógica de negocio.
+- Rama y base: `antigravity/fix-airport-checklist-test-timeout`, creada desde `antigravity/onboarding` (`8d5958d`, dependiente de PR `#223` sobre `origin/main` `922c3a3`); sin PR abierto aún.
+- Revisión de concurrencia: verificado contra los 5 PRs abiertos de Codex (`#173`, `#162`, `#146`, `#142`, `#105`); ninguno modifica `AirportVehicleChecklist*`, `pasesA4.test.js` ni `vitest.config.js`.
+- Archivos modificados en la rama:
+  - `src/components/AirportVehicleChecklist.integration.test.jsx` y `src/components/AirportVehicleChecklist.test.jsx`: optimización del helper `fill()` verificando etiqueta (`#aero-${id}`) y enlace ARIA (`[role="group"][aria-labelledby="aero-${id}"]`) de los 16 ítems sin repetir 64 recorridos globales de `getComputedStyle` en `jsdom` (los tests específicos siguen usando `getByRole('group', { name })` y `getByRole('button', { name })`). El primer test bajó de ~4,8 s (al borde del timeout de 5 s) a ~1,4–1,9 s.
+  - `vitest.config.js`: `maxWorkers: Math.min(4, availableParallelism())` para evitar que en equipos de 12+ hilos arranquen 11 instancias WASM de PGlite en simultáneo (baja los suites PGlite de >42 s con timeout de 30 s a ~7,5–11,4 s, alineado con la concurrencia de CI).
+  - `src/lib/pasesA4.test.js`: timeout explícito de `15000` ms en la generación de 12 códigos QR PNG 600x600 + 2 páginas PDF (`jsPDF` + `pdf-lib`), siguiendo el mismo criterio de `src/lib/autorizacionRetiroPdf.test.js`.
+  - `docs/ai/mcp_config.example.json` y `docs/ai/HANDOFF.md`: plantillas `disabledTools` sin secretos y registro de validación/cierre.
+- Pruebas ejecutadas y resultados (Node 24 en Windows):
+  - `npm run lint`: aprobado (0 errores, 9 advertencias preexistentes en archivos no tocados).
+  - `vitest run` (dentro de `npm run check`): aprobado `163/163` archivos ejecutados (`1` omitido: `flotaLive.test.js`), `587/587` tests aprobados (`1` omitido), `0` fallos, `0` timeouts.
+  - `npm run test:accesos`: aprobado en sandbox.
+  - `npm run test:mcp`: aprobado `29/29` (ejecutado fuera del sandbox únicamente porque levanta servidor HTTP efímero en `127.0.0.1`, bloqueado por política sin red del sandbox).
+  - `npm run test:pases`, `npm run test:seguridad`, `node scripts/verify-comedor-qr.mjs`, `node scripts/verify-flota.mjs` y `npm run build` (`4012` módulos en `26.88 s`): aprobados en sandbox.
+- DB/deploy: sin cambios en Supabase, esquema, permisos, variables ni despliegues; nada pusheado ni publicado aún.
+- Riesgos y limitaciones: cambios exclusivamente en archivos de test, configuración de Vitest y documentación `docs/ai`; esta rama parte de `antigravity/onboarding` (`8d5958d`), por lo que si se abre PR debe declarar dependencia de `#223` (o integrarse junto/después de `#223`).
+- Pendientes / siguiente responsable: decisión de Nicolás sobre hacer commit/push de la rama y abrir PR (sin mergear a `main` sin autorización expresa de publicación), o continuar con el Paso 2 de higiene de seguridad del repositorio.
+- Nota 2026-12-06: commit trasladado (cherry-pick `2f063d5`) a `antigravity/fix-test-timeouts` sobre `origin/main` `1718b94`, sin la parte de plantilla MCP; el chequeo completo del 2026-12-06 reprodujo 4 timeouts de 5 s en `AirportVehicleChecklist*` y `pasesA4` con la suite bajo carga.
