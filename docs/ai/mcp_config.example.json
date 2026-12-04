@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "github-fly": {
+      "serverUrl": "https://api.githubcopilot.com/mcp/"
+    },
+    "supabase-fly-readonly": {
+      "serverUrl": "https://mcp.supabase.com/mcp?project_ref=mixyhfdlzjarvszinytk&read_only=true&features=database,docs"
+    },
+    "vercel-fly": {
+      "serverUrl": "https://mcp.vercel.com"
+    },
+    "fly-gestion": {
+      "serverUrl": "https://bitacora-dashboard.vercel.app/api/mcp"
+    }
+  }
+}

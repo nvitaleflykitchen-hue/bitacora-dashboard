@@ -2,6 +2,10 @@
 
 > Decisiones de producto, arquitectura y operación tomadas durante el desarrollo, con su razón documentada. Fuentes: código fuente verificado en este paquete, historial de migraciones de Supabase, y `BITACORA.MD.docx` (resumen de sesión generado 2026-06-16 por el desarrollo previo — citado explícitamente donde es la única fuente, no re-verificado dato por dato salvo donde se indica). No existe repositorio git, por lo que no hay historial de commits/PRs que documente decisiones de forma independiente. Fecha de esta redacción: 2026-06-17.
 
+## Coordinación de agentes — 2026-12-04
+
+Codex y Antigravity compartirán origin pero tendrán worktrees y ramas independientes fuera de OneDrive. Se incorpora docs/ai como contexto vigente sin borrar el historial. AGENTS.md conserva restricciones de producción y GEMINI.md/.agents/rules enlazan las mismas reglas para Antigravity. Supabase se prepara con proyecto fijo y solo lectura; las demás conexiones requieren identidad y OAuth propios con mínimos privilegios. No se transfieren tokens ni variables productivas entre agentes. La protección de main y la privacidad del repositorio requieren decisión expresa del propietario; la documentación no reemplaza esos controles. Integrar main requiere autorización porque puede disparar un despliegue productivo.
+
 ## 1. Decisiones de producto / alcance
 
 ### 1.0 Identidad Fly Gestión y comunicación obligatoria de cambios (2026-07-14)
