@@ -1,5 +1,19 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## Checklist aeroportuario: timeout local de prueba (2026-12-04)
+
+- **Severidad:** baja para producto, bloquea el check local estándar.
+- **Verificación:** npm run check en Windows/Node 24.13.0: 586 aprobadas, 1 omitida, timeout de 5 s en AirportVehicleChecklist.integration.test.jsx:17; se repitió aislado. Diagnóstico con --testTimeout=15000: 4 aprobadas sin alterar archivos.
+- **Recomendación:** contrastar con Node 22 de CI y medir el test antes de ajustar límites. No atribuir fallo funcional ni dar por aprobado npm run check. No se cambió código de aplicación.
+
+
+## Incorporación de agentes: repositorio público y main sin protección (2026-12-04)
+
+- **Severidad:** alta por exposición de documentación personal histórica y ausencia de protección de la rama productiva.
+- **Verificación:** API GitHub devuelve visibility=public, Branch not protected y rulesets vacíos; inspección local de HANDOFF.md sin reproducir datos personales. Secret Scanning/Push Protection activos, sin alertas visibles; esto no descarta exposición de datos ni secretos no detectados.
+- **Recomendación:** decidir privacidad/saneamiento y protección de main con el propietario; usar identidad restringida y worktree por agente. No se cambiaron visibilidad, permisos críticos ni historial. Detalle y alcance del análisis: docs/ai/SECURITY_REVIEW.md.
+
+
 ## NC: CAPA omitidas en exportación (corregido 2026-12-02)
 
 - **Severidad:** media. La ficha no proporcionaba CAPA a las exportaciones, que tomaban una lista vacía por defecto.
