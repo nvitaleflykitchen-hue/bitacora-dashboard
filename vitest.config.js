@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +13,7 @@ export default defineConfig({
   },
   test:{
     environment:'jsdom',
+    maxWorkers:Math.min(4, availableParallelism()),
     setupFiles:[fileURLToPath(new URL('./src/test/setup.js', import.meta.url))],
     include:['src/**/*.test.{js,jsx}'],
   },

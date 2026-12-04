@@ -1,13 +1,37 @@
 {
   "mcpServers": {
     "github-fly": {
-      "serverUrl": "https://api.githubcopilot.com/mcp/"
+      "serverUrl": "https://api.githubcopilot.com/mcp/",
+      "disabledTools": [
+        "merge_pull_request",
+        "delete_repository",
+        "create_repository",
+        "fork_repository"
+      ]
     },
     "supabase-fly-readonly": {
       "serverUrl": "https://mcp.supabase.com/mcp?project_ref=mixyhfdlzjarvszinytk&read_only=true&features=database,docs"
     },
     "vercel-fly": {
-      "serverUrl": "https://mcp.vercel.com"
+      "serverUrl": "https://mcp.vercel.com",
+      "disabledTools": [
+        "get_project_env",
+        "filter_project_envs",
+        "get_shared_env_var",
+        "create_project_env",
+        "edit_project_env",
+        "create_git_project",
+        "create_project",
+        "update_project",
+        "pause_project",
+        "unpause_project",
+        "get_project_deletion_link",
+        "accept_project_transfer_request",
+        "create_deployment",
+        "cancel_deployment",
+        "request_promote",
+        "request_rollback"
+      ]
     },
     "fly-gestion": {
       "serverUrl": "https://bitacora-dashboard.vercel.app/api/mcp"
