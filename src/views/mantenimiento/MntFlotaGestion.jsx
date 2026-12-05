@@ -1,13 +1,13 @@
 import FleetVehicleDetail from '../../components/FleetVehicleDetail'
 import VehicleReportOptions, {defaultReportOptions} from '../../components/VehicleReportOptions'
-import { vehicleIdentity, fleetToday } from '../../lib/flotaModel'
+import { parseVehicleStateNotes, vehicleIdentity, fleetToday } from '../../lib/flotaModel'
 import { saveFleetVehicle } from '../../lib/flotaVehicleSave'
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { fmtFecha } from '../../lib/dateUtils'
 import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { getActivos, getProveedores, getSedes } from '../../lib/queries'
-import { Plus, RefreshCw, Filter, FileDown } from 'lucide-react'
+import { ArrowUpDown, Plus, RefreshCw, FileDown, X } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import DocumentacionChecklist from '../../components/DocumentacionChecklist'
 import { getVehiculoDocumentacionTemplate } from '../../lib/documentacion'
@@ -33,6 +33,12 @@ const hoy = fleetToday
 const estaVencido   = f => !!f && f < hoy()
 const proximoVencer = f => { if (!f) return false; const d = (new Date(f)-new Date())/86400000; return d>=0 && d<=30 }
 const docColor = f => estaVencido(f) ? '#FF2A2A' : proximoVencer(f) ? '#F59E0B' : f ? '#39FF14' : 'var(--text-dim)'
+const conVencido = v => DOCS.some(d => estaVencido(v[d.key]))
+const conProximo = v => DOCS.some(d => proximoVencer(v[d.key])) && !conVencido(v)
+const alertPriority = v =>
+  (conVencido(v) ? 100 : 0) +
+  (v.estado === 'en_reparacion' ? 40 : v.estado === 'operativo_condicionado' ? 20 : v.estado === 'baja' ? -50 : 0) +
+  (conProximo(v) ? 10 : 0)
 
 function ReportModal({ vehicles, sedes, initialSiteId, initialVehicle, onClose }) {
   const [siteId, setSiteId] = useState(String(initialVehicle?.sede_id || initialSiteId || ''))
@@ -217,22 +223,28 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
   )
 }
 
+const normSearch = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
   const { mantenimientoSedeIds:allowedSedeIds, rol, perfil } = useAuth()
   const canWrite = ['admin','editor','encargado','flota'].includes(rol) && !isQualityOnlyProfile(perfil)
+  const fixedSingleSede = allowedSedeIds?.length === 1 ? String(allowedSedeIds[0]) : ''
   const [allVehicles, setAllVehicles] = useState([])
   const [sedes, setSedes] = useState([])
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(null)
   const [sedeId, setSedeId] = useState('')
+  const [vehicleId, setVehicleId] = useState('')
   const [busqueda, setBusqueda] = useState('')
-  const [soloVenc, setSoloVenc] = useState(false)
+  const [estadoFiltro, setEstadoFiltro] = useState('')
+  const [docFiltro, setDocFiltro] = useState('')
+  const [sort, setSort] = useState({ key: 'nombre', dir: 1 })
   const [reportOpen, setReportOpen] = useState(false)
 
   useEffect(() => { if (Array.isArray(allowedSedeIds) && !allowedSedeIds.length) { setSedes([]); return }; getSedes(allowedSedeIds).then(setSedes) }, [allowedSedeIds])
 
   // Si el usuario tiene una sola sede asignada (ej: encargado), queda preseleccionada
-  useEffect(() => { if (allowedSedeIds?.length === 1) setSedeId(String(allowedSedeIds[0])) }, [allowedSedeIds])
+  useEffect(() => { if (fixedSingleSede) setSedeId(fixedSingleSede) }, [fixedSingleSede])
 
   const load = useCallback(() => {
     setLoading(true)
@@ -240,7 +252,18 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
     getActivos({ tipo:'VEHICULO', sedeIds:allowedSedeIds || undefined }).then(setAllVehicles).finally(() => setLoading(false))
   }, [allowedSedeIds])
   useEffect(() => { load() }, [load])
-  const vehiculos = sedeId ? allVehicles.filter(v => String(v.sede_id) === sedeId) : allVehicles
+
+  const matchSede = useCallback((v, site) => {
+    if (!site) return true
+    if (site === 'none') return v.sede_id == null || v.sede_id === ''
+    return String(v.sede_id) === site
+  }, [])
+
+  const vehiculosSede = useMemo(
+    () => allVehicles.filter(v => matchSede(v, sedeId)),
+    [allVehicles, matchSede, sedeId]
+  )
+
   useEffect(() => {
     if (!focusId || loading) return
     const target = allVehicles.find(item => String(item.id) === String(focusId))
@@ -249,111 +272,394 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
 
   const downloadSingle = vehicle => { setModal(null); setReportOpen(vehicle) }
 
-  const conVencido = v => DOCS.some(d => estaVencido(v[d.key]))
-  const conProximo = v => DOCS.some(d => proximoVencer(v[d.key])) && !conVencido(v)
+  const siteOptions = useMemo(() => {
+    const map = new Map()
+    sedes.forEach(s => map.set(String(s.id), s.nombre))
+    allVehicles.forEach(v => {
+      if (v.sede_id != null && v.sede_id !== '' && !map.has(String(v.sede_id))) {
+        map.set(String(v.sede_id), v.sede_nombre || v.sede || `Sede ${v.sede_id}`)
+      }
+    })
+    const entries = [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'))
+    if (allVehicles.some(v => v.sede_id == null || v.sede_id === '')) {
+      entries.push(['none', 'Sin sede asignada'])
+    }
+    return entries
+  }, [sedes, allVehicles])
 
-  const filtrados = vehiculos
-    .filter(v => !busqueda || v.nombre?.toLowerCase().includes(busqueda.toLowerCase()) || (v.dominio||'').toLowerCase().includes(busqueda.toLowerCase()))
-    .filter(v => !soloVenc || conVencido(v) || conProximo(v))
+  const stateOptions = useMemo(() => {
+    const present = new Set(allVehicles.map(v => v.estado).filter(Boolean))
+    const ordered = ['operativo', 'operativo_condicionado', 'en_reparacion', 'baja'].filter(s => present.has(s))
+    for (const s of present) if (!ordered.includes(s)) ordered.push(s)
+    return ordered
+  }, [allVehicles])
 
-  const vencidos  = vehiculos.filter(conVencido).length
-  const proximos  = vehiculos.filter(conProximo).length
+  const filtrados = useMemo(() => {
+    const q = normSearch(busqueda.trim())
+    return vehiculosSede.filter(v => {
+      if (vehicleId && String(v.id) !== vehicleId) return false
+      if (estadoFiltro === 'activos' && ['baja', 'inactivo'].includes(String(v.estado || '').toLowerCase())) return false
+      if (estadoFiltro && estadoFiltro !== 'activos' && v.estado !== estadoFiltro) return false
+      if (docFiltro === 'vencida' && !conVencido(v)) return false
+      if (docFiltro === 'proxima' && !conProximo(v)) return false
+      if (docFiltro === 'alertas' && !conVencido(v) && !conProximo(v)) return false
+      if (docFiltro === 'al_dia' && (conVencido(v) || conProximo(v))) return false
+      if (q) {
+        const dom = vehicleIdentity(v).dominio || ''
+        const haystack = normSearch(`${v.nombre || ''} ${dom} ${v.marca || ''} ${v.modelo || ''} ${v.responsable || ''} ${v.sede_nombre || ''}`)
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [vehiculosSede, vehicleId, estadoFiltro, docFiltro, busqueda])
 
-  const SEL_S = { background:'var(--surface)', border:'1px solid rgba(57,255,20,0.15)', color:'var(--text)', borderRadius:2, padding:'0.35rem 0.75rem', fontSize:'0.72rem', fontFamily:'inherit', cursor:'pointer' }
+  const sorted = useMemo(() => {
+    const rows = [...filtrados]
+    rows.sort((a, b) => {
+      if (sort.key === 'priority') {
+        const diff = (alertPriority(a) - alertPriority(b)) * sort.dir
+        return diff || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')
+      }
+      const val = r => {
+        if (sort.key === 'sede') return r.sede_nombre || r.sede || ''
+        if (sort.key === 'estado') return ESTADO_LABEL[r.estado] || r.estado || ''
+        if (DOCS.some(d => d.key === sort.key)) return r[sort.key] || '9999-99-99'
+        return r[sort.key] || ''
+      }
+      return (
+        String(val(a)).localeCompare(String(val(b)), 'es', { numeric: true }) * sort.dir ||
+        String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')
+      )
+    })
+    return rows
+  }, [filtrados, sort])
+
+  const sortBy = key => setSort(s => ({ key, dir: s.key === key ? -s.dir : 1 }))
+
+  const vencidos  = vehiculosSede.filter(conVencido).length
+  const proximos  = vehiculosSede.filter(conProximo).length
+  const activeFilterCount = [
+    sedeId && sedeId !== fixedSingleSede ? sedeId : '',
+    vehicleId,
+    busqueda.trim(),
+    estadoFiltro,
+    docFiltro,
+  ].filter(Boolean).length
+
+  const clearFilters = () => {
+    setSedeId(fixedSingleSede)
+    setVehicleId('')
+    setBusqueda('')
+    setEstadoFiltro('')
+    setDocFiltro('')
+  }
+
+  const FIELD_LBL = { display:'flex', flexDirection:'column', gap:6, color:'var(--text-dim)', fontSize:'0.72rem', minWidth:135 }
+  const FIELD_INP = { border:'1px solid var(--border, rgba(128,128,128,0.38))', borderRadius:5, background:'var(--surface2, var(--surface))', color:'var(--text)', padding:'8px 10px', minHeight:38, fontSize:'0.8rem', fontFamily:'inherit', outline:'none' }
+  const BTN_S = { background:'var(--surface)', border:'1px solid rgba(57,255,20,0.15)', color:'var(--text)', borderRadius:4, padding:'0.42rem 0.8rem', fontSize:'0.74rem', fontFamily:'inherit', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6 }
+
+  const kpis = [
+    {
+      label:'Total vehículos',
+      value: vehiculosSede.length,
+      hint:'Según sede seleccionada',
+      color:'var(--text)',
+      active: !estadoFiltro && !docFiltro,
+      onClick: () => { setEstadoFiltro(''); setDocFiltro('') },
+    },
+    {
+      label:'Doc. vencida',
+      value: vencidos,
+      hint:'Seguro, VTV, SENASA o RMTSA',
+      color:'#FF2A2A',
+      active: docFiltro === 'vencida',
+      onClick: () => setDocFiltro(f => f === 'vencida' ? '' : 'vencida'),
+    },
+    {
+      label:'Vence en 30 días',
+      value: proximos,
+      hint:'Próximos vencimientos',
+      color:'#F59E0B',
+      active: docFiltro === 'proxima',
+      onClick: () => setDocFiltro(f => f === 'proxima' ? '' : 'proxima'),
+    },
+    {
+      label:'Operativos',
+      value: vehiculosSede.filter(v=>v.estado==='operativo').length,
+      hint:'Sin pendientes abiertos',
+      color:'#39FF14',
+      active: estadoFiltro === 'operativo',
+      onClick: () => setEstadoFiltro(s => s === 'operativo' ? '' : 'operativo'),
+    },
+    {
+      label:'Condicionados',
+      value: vehiculosSede.filter(v=>v.estado==='operativo_condicionado').length,
+      hint:'En servicio con pendientes',
+      color:'#FACC15',
+      active: estadoFiltro === 'operativo_condicionado',
+      onClick: () => setEstadoFiltro(s => s === 'operativo_condicionado' ? '' : 'operativo_condicionado'),
+    },
+    {
+      label:'En reparación',
+      value: vehiculosSede.filter(v=>v.estado==='en_reparacion').length,
+      hint:'Ingresados en proveedor',
+      color:'#F97316',
+      active: estadoFiltro === 'en_reparacion',
+      onClick: () => setEstadoFiltro(s => s === 'en_reparacion' ? '' : 'en_reparacion'),
+    },
+  ]
 
   return (
-    <div style={{ padding:'1.5rem 2rem', height:'100%', display:'flex', flexDirection:'column' }}>
-      <PageHeader title="Gestión Flota" subtitle="Documentación y vencimientos por vehículo">
-        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-          <select value={sedeId} onChange={e=>setSedeId(e.target.value)} style={SEL_S}>
-            <option value=''>Todas las sedes</option>
-            {sedes.map(s=><option key={s.id} value={s.id} style={{ background:'var(--surface)' }}>{s.nombre}</option>)}
-          </select>
-          <button onClick={load} style={{ ...SEL_S, display:'flex', alignItems:'center', gap:5 }}><RefreshCw size={11}/> Actualizar</button>
-          <button onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={{ ...SEL_S, display:'flex', alignItems:'center', gap:5 }}><FileDown size={13}/> Informes PDF</button>
+    <div style={{ padding:'1.5rem 2rem', height:'100%', display:'flex', flexDirection:'column', overflowY:'auto' }}>
+      <PageHeader title="Gestión Flota" subtitle="Documentación, estado operativo y vencimientos por vehículo">
+        <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+          <button onClick={load} disabled={loading} style={BTN_S}><RefreshCw size={13}/> Actualizar</button>
+          <button onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={BTN_S}><FileDown size={13}/> Informes PDF</button>
           {canWrite && (
             <button onClick={()=>setModal({})} className='btn-primary' style={{ display:'flex', alignItems:'center', gap:6 }}>
-              <Plus size={13}/> Nuevo Vehículo
+              <Plus size={14}/> Nuevo Vehículo
             </button>
           )}
         </div>
       </PageHeader>
 
-      {/* KPIs */}
-      <div style={{ display:'flex', gap:'0.6rem', marginBottom:'1rem', flexWrap:'wrap' }}>
-        {[
-          { label:'Total vehículos', value: vehiculos.length, color:'var(--text)' },
-          { label:'Doc. vencida', value: vencidos, color:'#FF2A2A' },
-          { label:'Vence en 30 días', value: proximos, color:'#F59E0B' },
-          { label:'Operativos', value: vehiculos.filter(v=>v.estado==='operativo').length, color:'#39FF14' },
-          { label:'Condicionados', value: vehiculos.filter(v=>v.estado==='operativo_condicionado').length, color:'#F59E0B' },
-          { label:'En reparación', value: vehiculos.filter(v=>v.estado==='en_reparacion').length, color:'#F97316' },
-        ].map(k=>(
-          <div key={k.label} style={{ background:'var(--surface)', borderRadius:3, padding:'0.75rem 1rem', flex:1, minWidth:120 }}>
-            <p style={{ color:'var(--text-dim)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:4 }}>{k.label}</p>
-            <p style={{ color:k.color, fontWeight:800, fontSize:'1.5rem', lineHeight:1 }}>{k.value}</p>
-          </div>
+      {/* Barra de filtros unificada estilo Control de Flota */}
+      <div style={{ display:'flex', flexWrap:'wrap', gap:12, alignItems:'flex-end', padding:'14px 16px', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, marginBottom:'1rem' }}>
+        <label style={FIELD_LBL}>
+          Sede
+          <select
+            aria-label="Sede de flota"
+            value={sedeId}
+            onChange={e => { setSedeId(e.target.value); setVehicleId('') }}
+            style={FIELD_INP}
+          >
+            <option value=''>Todas las sedes</option>
+            {siteOptions.map(([id, nombre]) => (
+              <option key={id} value={id}>{nombre}</option>
+            ))}
+          </select>
+        </label>
+
+        <label style={FIELD_LBL}>
+          Vehículo
+          <select
+            aria-label="Vehículo de flota"
+            value={vehicleId}
+            onChange={e => setVehicleId(e.target.value)}
+            style={FIELD_INP}
+          >
+            <option value=''>Todos los vehículos</option>
+            {[...vehiculosSede]
+              .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+              .map(v => (
+                <option key={v.id} value={String(v.id)}>{v.nombre}</option>
+              ))}
+          </select>
+        </label>
+
+        <label style={{ ...FIELD_LBL, flex:1, minWidth:210 }}>
+          Buscar
+          <input
+            type="search"
+            aria-label="Buscar vehículo"
+            value={busqueda}
+            onChange={e => setBusqueda(e.target.value)}
+            placeholder="Vehículo, patente, marca o responsable…"
+            style={FIELD_INP}
+          />
+        </label>
+
+        <label style={FIELD_LBL}>
+          Estado operativo
+          <select
+            aria-label="Estado operativo de flota"
+            value={estadoFiltro}
+            onChange={e => setEstadoFiltro(e.target.value)}
+            style={FIELD_INP}
+          >
+            <option value=''>Todos los estados</option>
+            <option value='activos'>Solo activas (sin bajas)</option>
+            {stateOptions.map(s => (
+              <option key={s} value={s}>{ESTADO_LABEL[s] || s.replaceAll('_', ' ')}</option>
+            ))}
+          </select>
+        </label>
+
+        <label style={FIELD_LBL}>
+          Documentación
+          <select
+            aria-label="Documentación y vencimientos"
+            value={docFiltro}
+            onChange={e => setDocFiltro(e.target.value)}
+            style={FIELD_INP}
+          >
+            <option value=''>Toda la documentación</option>
+            <option value='alertas'>Vencida o vence en 30 días</option>
+            <option value='vencida'>Con doc. vencida</option>
+            <option value='proxima'>Vence en 30 días</option>
+            <option value='al_dia'>Al día (sin alertas)</option>
+          </select>
+        </label>
+
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="btn-ghost"
+            style={{ minHeight:38, display:'inline-flex', alignItems:'center', gap:6, fontSize:'0.75rem' }}
+          >
+            <X size={13}/> Limpiar filtros ({activeFilterCount})
+          </button>
+        )}
+      </div>
+
+      {/* KPIs clicables */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))', gap:'0.65rem', marginBottom:'1rem' }}>
+        {kpis.map(k => (
+          <button
+            key={k.label}
+            type="button"
+            aria-pressed={k.active}
+            onClick={k.onClick}
+            style={{
+              textAlign:'left',
+              background:'var(--surface)',
+              borderTop:`3px solid ${k.color}`,
+              borderRight: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+              borderBottom: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+              borderLeft: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+              borderRadius:8,
+              padding:'0.8rem 1rem',
+              cursor:'pointer',
+            }}
+          >
+            <p style={{ color:'var(--text-dim)', fontSize:'0.64rem', textTransform:'uppercase', letterSpacing:'0.06em', margin:'0 0 6px' }}>{k.label}</p>
+            <p style={{ color:k.color, fontWeight:800, fontSize:'1.65rem', lineHeight:1.1, margin:0 }}>{k.value}</p>
+            <small style={{ display:'block', color:'var(--text-dim)', fontSize:'0.68rem', marginTop:5 }}>{k.hint}</small>
+          </button>
         ))}
       </div>
 
-      <div style={{ display:'flex', gap:'0.5rem', flexWrap:'wrap', marginBottom:'1rem', alignItems:'center' }}>
-        <Filter size={13} style={{ color:'var(--paper-muted, rgba(255,255,255,0.3))' }} />
-        <input value={busqueda} onChange={e=>setBusqueda(e.target.value)}
-          placeholder="Buscar por nombre o dominio..."
-          style={{ padding:'0.4rem 0.8rem', borderRadius:2, background:'var(--surface)', border:'1px solid rgba(57,255,20,0.07)', color:'var(--text)', fontSize:'0.8rem', width:220 }} />
-        <label style={{ display:'flex', alignItems:'center', gap:6, fontSize:'0.65rem', color:'var(--paper-muted, rgba(255,255,255,0.4))', cursor:'pointer' }}>
-          <input type="checkbox" checked={soloVenc} onChange={e=>setSoloVenc(e.target.checked)} style={{ accentColor:'#ff5050' }}/>
-          Solo con vencimientos
-        </label>
-      </div>
+      {/* Panel de tabla con ordenamiento */}
+      <div style={{ flex:1, minHeight:260, display:'flex', flexDirection:'column', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, padding:'1rem' }}>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:'0.75rem' }}>
+          <h3 style={{ margin:0, fontSize:'0.94rem', fontWeight:700, color:'var(--text)' }}>
+            Estado y documentación por vehículo{' '}
+            <small style={{ fontWeight:400, color:'var(--text-dim)', marginLeft:6 }}>
+              {sorted.length === vehiculosSede.length ? `${sorted.length} unidades` : `${sorted.length} de ${vehiculosSede.length} unidades`}
+            </small>
+          </h3>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setSort({ key: 'priority', dir: -1 })}
+            style={{ fontSize:'0.74rem' }}
+          >
+            Priorizar alertas
+          </button>
+        </div>
 
-      <div style={{ flex:1, overflowY:'auto', background:'var(--surface)', borderRadius:3 }}>
-        {loading ? (
-          <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}>
-            <div style={{ width:28, height:28, borderRadius:'50%', border:'2px solid var(--phosphor)', borderTopColor:'transparent', animation:'spin 0.8s linear infinite' }} />
-          </div>
-        ) : filtrados.length === 0 ? (
-          <p style={{ padding:'2rem', color:'var(--text-dim)', textAlign:'center' }}>Sin vehículos{sedeId ? ' para esta sede' : ''}</p>
-        ) : (
-          <table className="table-dark" style={{ width:'100%', borderCollapse:'collapse', fontSize:'0.8rem' }}>
-            <thead>
-              <tr style={{ borderBottom:'1px solid rgba(57,255,20,0.05)' }}>
-                {['Vehículo','Sede','Responsable','Seguro','VTV','SENASA','RMTSA','Estado'].map(h=>(
-                  <th key={h} style={{ padding:'0.55rem 0.9rem', color:'var(--text-dim)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.06em', fontWeight:600, textAlign:'left' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((v,i) => (
-                <tr key={v.id} onClick={()=>setModal(v)}
-                  style={{ borderBottom:i<filtrados.length-1?'1px solid rgba(255,255,255,0.03)':'none', cursor:'pointer' }}
-                  onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,0.03)'}
-                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                  <td style={{ padding:'0.6rem 0.9rem' }}>
-                    <p style={{ color:'var(--text)', fontWeight:600, margin:0 }}>{v.nombre}</p>
-                    <ActivoConcesionBadge activo={v}/>
-                    <p style={{ color:'var(--text-dim)', fontSize:'0.65rem', margin:0 }}>{v.dominio||'—'} {v.marca?`· ${v.marca} ${v.modelo||''}`:''}</p>
-                  </td>
-                  <td style={{ padding:'0.6rem 0.9rem', color:'var(--text-dim)' }}>{v.sede_nombre||'—'}</td>
-                  <td style={{ padding:'0.6rem 0.9rem', color:'var(--text-dim)' }}>{v.responsable||'—'}</td>
-                  {DOCS.map(d => (
-                    <td key={d.key} style={{ padding:'0.6rem 0.9rem', color:docColor(v[d.key]), fontFamily:'monospace', fontSize:'0.74rem' }}>
-                      {v[d.key] || '—'}
-                      {estaVencido(v[d.key]) && <span style={{ marginLeft:4 }}>⚠</span>}
-                      {!estaVencido(v[d.key]) && proximoVencer(v[d.key]) && <span style={{ marginLeft:4 }}>⚡</span>}
-                    </td>
+        <div style={{ flex:1, overflow:'auto', border:'1px solid var(--border, rgba(128,128,128,0.18))', borderRadius:6 }}>
+          {loading ? (
+            <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}>
+              <div style={{ width:28, height:28, borderRadius:'50%', border:'2px solid var(--phosphor)', borderTopColor:'transparent', animation:'spin 0.8s linear infinite' }} />
+            </div>
+          ) : sorted.length === 0 ? (
+            <p style={{ padding:'2rem', color:'var(--text-dim)', textAlign:'center' }}>
+              No hay vehículos para los filtros seleccionados.
+            </p>
+          ) : (
+            <table className="table-dark" style={{ width:'100%', borderCollapse:'separate', borderSpacing:0, fontSize:'0.8rem' }}>
+              <thead>
+                <tr>
+                  {[
+                    ['nombre', 'Vehículo'],
+                    ['sede', 'Sede'],
+                    ['responsable', 'Responsable'],
+                    ['vencimiento_seguro', 'Seguro'],
+                    ['vencimiento_vtv', 'VTV'],
+                    ['vencimiento_senasa', 'SENASA'],
+                    ['vencimiento_rmtsa', 'RMTSA'],
+                    ['estado', 'Estado operativo'],
+                  ].map(([key, label]) => (
+                    <th
+                      key={key}
+                      scope="col"
+                      aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
+                      style={{ position:'sticky', top:0, zIndex:2, background:'var(--surface2, var(--surface))', padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.22))', color:'var(--text-dim)', fontSize:'0.68rem', fontWeight:600, textAlign:'left', whiteSpace:'nowrap' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => sortBy(key)}
+                        style={{ display:'inline-flex', alignItems:'center', gap:6, background:'none', border:'none', color:'inherit', font:'inherit', cursor:'pointer', padding:0 }}
+                      >
+                        {label}
+                        <ArrowUpDown size={12} />
+                      </button>
+                    </th>
                   ))}
-                  <td style={{ padding:'0.6rem 0.9rem' }}>
-                    <span style={{ fontSize:'0.65rem', fontWeight:700, padding:'0.2rem 0.5rem', borderRadius:4,
-                      background:`${ESTADO_COLOR[v.estado]||'#555'}22`, color:ESTADO_COLOR[v.estado]||'#555' }}>
-                      {ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_',' ')}
-                    </span>
-                  </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {sorted.map((v,i) => {
+                  const notes = parseVehicleStateNotes(v.estado_notas)
+                  const hasAlert = conVencido(v) || v.estado === 'en_reparacion'
+                  const badgeColor = v.estado === 'operativo_condicionado' ? '#FACC15' : (ESTADO_COLOR[v.estado] || '#888')
+                  return (
+                    <tr
+                      key={v.id}
+                      onClick={()=>setModal(v)}
+                      style={{
+                        borderBottom: i < sorted.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                        cursor:'pointer',
+                        boxShadow: hasAlert ? 'inset 3px 0 #d64e5b' : 'none',
+                        background: hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent',
+                      }}
+                      onMouseEnter={e=>e.currentTarget.style.background='var(--surface2, rgba(255,255,255,0.04))'}
+                      onMouseLeave={e=>e.currentTarget.style.background=hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent'}
+                    >
+                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))' }}>
+                        <p style={{ color:'var(--text)', fontWeight:600, margin:0 }}>{v.nombre}</p>
+                        <ActivoConcesionBadge activo={v}/>
+                        <p style={{ color:'var(--text-dim)', fontSize:'0.65rem', margin:0 }}>{vehicleIdentity(v).dominio || v.dominio || '—'} {v.marca?`· ${v.marca} ${v.modelo||''}`:''}</p>
+                      </td>
+                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)' }}>{v.sede_nombre||'Sin sede'}</td>
+                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)' }}>{v.responsable||'—'}</td>
+                      {DOCS.map(d => (
+                        <td key={d.key} style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:docColor(v[d.key]), fontFamily:'monospace', fontSize:'0.74rem', whiteSpace:'nowrap' }}>
+                          {v[d.key] || '—'}
+                          {estaVencido(v[d.key]) && <span style={{ marginLeft:4 }}>⚠</span>}
+                          {!estaVencido(v[d.key]) && proximoVencer(v[d.key]) && <span style={{ marginLeft:4 }}>⚡</span>}
+                        </td>
+                      ))}
+                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))' }}>
+                        <span style={{
+                          display:'inline-flex',
+                          alignItems:'center',
+                          fontSize:'0.69rem',
+                          fontWeight:650,
+                          padding:'3px 7px',
+                          borderRadius:5,
+                          border:`1px solid ${badgeColor}`,
+                          color:badgeColor,
+                          whiteSpace:'nowrap',
+                        }}>
+                          {ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_',' ')}
+                        </span>
+                        {v.estado === 'en_reparacion' && notes.proveedor_nombre && (
+                          <small style={{ display:'block', color:'var(--text-dim)', fontSize:'0.68rem', marginTop:3 }}>
+                            {notes.proveedor_nombre}
+                            {notes.fecha_ingreso ? ` · ${fmtFecha(notes.fecha_ingreso)}` : ''}
+                          </small>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
       {modal !== null && (

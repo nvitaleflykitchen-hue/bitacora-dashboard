@@ -39,4 +39,17 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - DB/deploy:
   - **SQL aplicado y verificado en `mixyhfdlzjarvszinytk` (2026-12-05):** 8 unidades sin tickets quedaron en `operativo`, 13 unidades con tickets abiertos sin taller quedaron en `operativo_condicionado` (`0` falsos `en_reparacion`) y RLS activo confirmado (`relrowsecurity = true` en `activos`, `tickets` y `visitas_activo`).
   - Se actualizó la configuración local de MCP quitando `read_only=true` por pedido expreso de Nicolás, manteniendo fijo `project_ref=mixyhfdlzjarvszinytk&features=database,docs` y conservando la regla obligatoria de mostrar SQL y pedir confirmación antes de cualquier escritura.
-  - Pendiente únicamente confirmación expresa de Nicolás para publicar el frontend nuevo en `main` (Vercel).
+  - Pendiente únicamente confirmación expresa de Nicolás para publicar el frontend nuevo en `main` (Vercel). (Publicado en `0f878db` y verificado `READY` en Vercel `dpl_EveAedj3CY8f4EVggES4EyXoMRxk`).
+
+## 2026-12-05 — Antigravity unifica barra de filtros y ordenamiento en `Flota > Vehículos`
+- Objetivo: llevar el mismo esquema de filtros, tarjetas KPI interactivas y ordenamiento por columnas/alertas de `Flota > Checklist` a `Flota > Vehículos` (`MntFlotaGestion.jsx`).
+- Rama y base: `antigravity/flota-vehiculos-filtros`, desde `origin/main` (`0f878db`).
+- Archivos modificados:
+  - `src/views/mantenimiento/MntFlotaGestion.jsx`: barra de filtros unificada (Sede —incluyendo «Sin sede asignada»—, Vehículo dependiente de sede, Buscador sin tildes por nombre/patente/marca/modelo/responsable, Estado operativo con opción «Solo activas (sin bajas)», Documentación y vencimientos, y botón «Limpiar filtros»), tarjetas KPI clicables para filtrar en 1 clic, encabezados ordenables con `ArrowUpDown` y botón «Priorizar alertas».
+  - `src/views/mantenimiento/MntFlotaGestion.test.jsx`: pruebas unitarias/integración de edición de ficha, KPIs clicables, filtro de unidades sin sede, búsqueda sin tildes, documentación vencida y limpieza de filtros.
+  - `docs/ai/HANDOFF.md`.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint` sobre los archivos modificados: `0` errores, `0` advertencias.
+  - `npx vitest run src/views/mantenimiento/MntFlotaGestion.test.jsx`: `2/2` aprobados.
+  - `npm run build`: aprobado (`4014` módulos).
+- DB/deploy: no requiere SQL (100% frontend); pendiente de confirmación de Nicolás para publicar en `main`.

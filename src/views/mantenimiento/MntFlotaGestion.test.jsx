@@ -1,16 +1,19 @@
 import React from 'react'
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
-import { VehiculoModal } from './MntFlotaGestion'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import MntFlotaGestion, { VehiculoModal } from './MntFlotaGestion'
+import { getActivos, getSedes } from '../../lib/queries'
 import { loadVehicleReport } from '../../lib/flotaReportData'
 import { saveFleetVehicle } from '../../lib/flotaVehicleSave'
-vi.mock('../../lib/auth',()=>({useAuth:()=>({rol:'admin',perfil:{rol:'admin'}})}))
+vi.mock('../../lib/auth',()=>({useAuth:()=>({rol:'admin',perfil:{rol:'admin'},mantenimientoSedeIds:null})}))
 vi.mock('../../lib/queries',()=>({getActivos:vi.fn(),getSedes:vi.fn(),getProveedores:async()=>[]}))
 vi.mock('../../lib/supabase',()=>({supabase:{},db:()=>({})}))
 vi.mock('../../lib/flotaReportData',()=>({loadVehicleReport:vi.fn()}))
 vi.mock('../../lib/flotaVehicleSave',()=>({saveFleetVehicle:vi.fn()}))
 vi.mock('../../components/DocumentacionChecklist',()=>({default:()=>null}))
+beforeEach(()=>{vi.stubGlobal('React',React)})
 afterEach(()=>{cleanup();vi.clearAllMocks()})
+
 it('recarga la ficha y guarda sólo la edición, conservando notas y serie',async()=>{
   const vehicle={id:'v',nombre:'DOBLO - AC065RF',marca:'Fiat',modelo:'Doblò',numero_serie:'2-307082',notas:'Conservar',updated_at:'2026-10-28'}
   loadVehicleReport.mockResolvedValue([{vehicle,plans:[],warnings:[],tickets:[],reading:{km:77000,fecha:'2026-08-20',fuente:'Ticket 893'}}])
@@ -22,4 +25,42 @@ it('recarga la ficha y guarda sólo la edición, conservando notas y serie',asyn
   fireEvent.click(screen.getByText('Guardar'))
   await waitFor(()=>expect(saved).toHaveBeenCalled())
   expect(saveFleetVehicle).toHaveBeenCalledWith(expect.objectContaining({marca:'Marca revisada',notas:'Conservar',numero_serie:'2-307082'}),vehicle,['marca'],[])
+})
+
+it('filtra por sede (incluida sin sede), estado, documentación, búsqueda sin tildes y limpia filtros',async()=>{
+  getSedes.mockResolvedValue([{id:21,nombre:'Aeropuerto Córdoba'},{id:24,nombre:'Planta de Producción Córdoba'}])
+  getActivos.mockResolvedValue([
+    {id:'1',tipo:'VEHICULO',nombre:'Berlingo - AA341AD',dominio:'AA341AD',sede_id:null,responsable:'ESVER SRL',estado:'operativo',vencimiento_vtv:'2099-01-01'},
+    {id:'2',tipo:'VEHICULO',nombre:'DOBLO - AC065RF',dominio:'AC065RF',marca:'Fiat',modelo:'Doblò',sede_id:21,sede_nombre:'Aeropuerto Córdoba',responsable:'FLYKITCHEN',estado:'operativo_condicionado',vencimiento_senasa:'2020-01-01'},
+    {id:'3',tipo:'VEHICULO',nombre:'FIAT FIORINO - AA239RK (BAJA)',dominio:'AA239RK',sede_id:24,sede_nombre:'Planta de Producción Córdoba',responsable:'FLYKITCHEN',estado:'baja'},
+  ])
+
+  render(<MntFlotaGestion />)
+  await screen.findByText('Berlingo - AA341AD')
+  const table = screen.getByRole('table')
+  expect(within(table).getAllByRole('row')).toHaveLength(4)
+
+  // Filtrar mediante tarjeta KPI clicable "Condicionados"
+  fireEvent.click(screen.getByRole('button', { name: /Condicionados/i }))
+  expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
+  expect(within(table).queryByText('Berlingo - AA341AD')).not.toBeInTheDocument()
+
+  // Limpiar filtros restaura el listado completo
+  fireEvent.click(screen.getByRole('button', { name: /Limpiar filtros/i }))
+  expect(within(table).getAllByRole('row')).toHaveLength(4)
+
+  // Filtrar unidades sin sede asignada
+  fireEvent.change(screen.getByLabelText('Sede de flota'), { target: { value: 'none' } })
+  expect(within(table).getByText('Berlingo - AA341AD')).toBeInTheDocument()
+  expect(within(table).queryByText('DOBLO - AC065RF')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Sede de flota'), { target: { value: '' } })
+
+  // Búsqueda sin tildes ("doblo") y filtro de documentación vencida
+  fireEvent.change(screen.getByLabelText('Buscar vehículo'), { target: { value: 'doblo' } })
+  expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Buscar vehículo'), { target: { value: '' } })
+
+  fireEvent.change(screen.getByLabelText('Documentación y vencimientos'), { target: { value: 'vencida' } })
+  expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
+  expect(within(table).queryByText('Berlingo - AA341AD')).not.toBeInTheDocument()
 })
