@@ -2,7 +2,7 @@ import { toast } from '../../lib/feedback'
 import { loadVehicleReport, readAll } from '../../lib/flotaReportData'
 import { downloadVehicleReportPdf } from '../../lib/flotaReportPdf'
 import { isVehicleTicket } from '../../lib/maintenanceTickets'
-import { ticketDate, fleetDate, interventionDate, lastReading } from '../../lib/flotaModel'
+import { ticketDate, fleetDate, fleetToday, interventionDate, lastReading } from '../../lib/flotaModel'
 import React, { useState, useEffect, useCallback } from 'react'
 import { supabase, db } from '../../lib/supabase'
 import { fmtFecha } from '../../lib/dateUtils'
@@ -63,9 +63,12 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
   const [err, setErr]       = useState(null)
   const [tab, setTab]       = useState('detalle')
   const [historial, setHistorial] = useState([])
+  const [sendToWorkshop, setSendToWorkshop] = useState(false)
+  const [workshopDate, setWorkshopDate] = useState(() => fleetToday())
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm)
+  const canRegisterWorkshop = Boolean(savedTicket?.activo_id && form.estado === 'en progreso' && form.proveedor_id)
+  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm) || (canRegisterWorkshop && sendToWorkshop)
   const requestClose = async () => {
     if (!isDirty || await confirmarAccionSensible({ action:'descartar', subject:'los cambios del ticket', consequence:'Se perderán las modificaciones que todavía no guardaste.', recovery:'El ticket conservará la última versión guardada.', confirmText:'Descartar cambios' })) { if (savedTicket?.id && !ticket?.id) onSaved(); else onClose() }
   }
@@ -96,8 +99,21 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
     }
     try {
       const saved = isNew ? await createTicket(payload) : await updateTicket(savedTicket.id, payload)
+      const targetActivoId = saved?.activo_id || savedTicket?.activo_id
+      if (sendToWorkshop && form.estado === 'en progreso' && form.proveedor_id && targetActivoId) {
+        const { error: stateErr } = await supabase.rpc('flota_estado_cambiar', {
+          p_activo: targetActivoId,
+          p_estado: 'en_reparacion',
+          p_motivo: `Ingreso a proveedor por ticket #${saved?.numero || savedTicket?.numero || saved?.id}: ${form.descripcion.trim()}`,
+          p_ticket: saved?.id || savedTicket?.id,
+          p_proveedor: form.proveedor_id,
+          p_fecha_ingreso: workshopDate || null,
+        })
+        if (stateErr) throw stateErr
+      }
       setSavedTicket(saved)
       setInitialForm({ ...form })
+      setSendToWorkshop(false)
       if (isNew) setTab('documentos')
       else onSaved()
     } catch (error) { setErr(error.message || 'No se pudo guardar el ticket.') }
@@ -213,6 +229,30 @@ export function TicketModal({ ticket, patentes, onClose, onSaved }) {
               </div>
 
               <div style={{ marginBottom:12 }}><TicketProveedor labelStyle={LBL} inputStyle={INP} value={form.proveedor_id} onChange={value => set('proveedor_id', value)} disabled={saving} /></div>
+              {canRegisterWorkshop && (
+                <div style={{ marginBottom:12, padding:'10px 12px', borderRadius:4, background:'rgba(249,115,22,0.08)', border:'1px solid rgba(249,115,22,0.32)' }}>
+                  <label style={{ display:'flex', alignItems:'flex-start', gap:8, cursor:'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={sendToWorkshop}
+                      onChange={e => setSendToWorkshop(e.target.checked)}
+                      style={{ marginTop:3, accentColor:'#F97316' }}
+                    />
+                    <span style={{ fontSize:'0.8rem', color:'var(--text)' }}>
+                      <strong>Registrar ingreso físico del vehículo al proveedor</strong>
+                      <span style={{ display:'block', fontSize:'0.72rem', color:'var(--text-dim)', marginTop:2 }}>
+                        Pasa el estado operativo de la unidad a «En reparación» con este proveedor. Si el vehículo sigue en la sede (gestión de turno o presupuesto), dejalo sin marcar («Operativo condicionado»).
+                      </span>
+                    </span>
+                  </label>
+                  {sendToWorkshop && (
+                    <div style={{ marginTop:8, maxWidth:220 }}>
+                      <label style={LBL} htmlFor="ticket-workshop-date">Fecha de ingreso al taller</label>
+                      <input id="ticket-workshop-date" style={INP} type="date" value={workshopDate} onChange={e => setWorkshopDate(e.target.value)} />
+                    </div>
+                  )}
+                </div>
+              )}
               <div style={{ marginBottom:4 }}>
                 <label style={LBL}>Notas / OC / Presupuesto</label>
                 <textarea style={{ ...INP, minHeight:36, resize:'vertical' }} value={form.notas_costos} onChange={e=>set('notas_costos',e.target.value)} placeholder="Notas adicionales..."/>
@@ -549,9 +589,31 @@ export default function MntVehiculos({ focusId, onCreateNovedad }) {
 
   const moveTicket = async (ticketId, newEstado) => {
     if (!canWrite) return
+    const currentTicket = tickets.find(t => String(t.id) === String(ticketId))
     try {
       const saved = await updateTicket(ticketId, { estado: vehiculoEstadoToDb(newEstado) })
-      setTickets(prev => prev.map(t => String(t.id) === String(ticketId) ? { ...t, ...saved, estado: vehiculoEstadoFromDb(saved.estado) } : t))
+      setTickets(prev => prev.map(t => String(t.id) === String(ticketId) ? { ...t, ...saved, proveedor_nombre: t.proveedor_nombre, estado: vehiculoEstadoFromDb(saved.estado) } : t))
+      if (newEstado === 'en progreso' && currentTicket?.activo_id && currentTicket?.proveedor_id) {
+        const registerWorkshop = await confirmarAccionSensible({
+          action: 'registrar en taller',
+          subject: `el vehículo ${currentTicket.activo_nombre}`,
+          consequence: `Pasará a estado operativo «En reparación» en ${currentTicket.proveedor_nombre || 'el proveedor asignado'}. Si todavía sigue en la sede, elegí Cancelar para mantenerlo «Operativo condicionado».`,
+          recovery: 'Podés cambiar el estado operativo desde la ficha del vehículo cuando lo necesites.',
+          confirmText: 'Sí, ingresó al proveedor',
+        })
+        if (registerWorkshop) {
+          const { error: stateErr } = await supabase.rpc('flota_estado_cambiar', {
+            p_activo: currentTicket.activo_id,
+            p_estado: 'en_reparacion',
+            p_motivo: `Ingreso a proveedor por ticket #${currentTicket.numero || currentTicket.id}: ${currentTicket.descripcion}`,
+            p_ticket: currentTicket.id,
+            p_proveedor: currentTicket.proveedor_id,
+            p_fecha_ingreso: fleetToday(),
+          })
+          if (stateErr) throw stateErr
+          toast.ok('Vehículo registrado En reparación en el proveedor.')
+        }
+      }
       setLoadError('')
     } catch (error) { setLoadError('No se pudo cambiar el estado: ' + error.message) }
   }

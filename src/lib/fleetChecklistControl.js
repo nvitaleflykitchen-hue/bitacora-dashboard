@@ -1,10 +1,17 @@
-import { FLEET_TZ, closedTicket, vehicleIdentity } from "./flotaModel";
+import {
+  FLEET_TZ,
+  closedTicket,
+  effectiveVehicleState,
+  parseVehicleStateNotes,
+  vehicleIdentity,
+} from "./flotaModel";
 import { GENERAL_VEHICLE_ITEMS } from "./generalVehicleChecklist";
 import { AIRPORT_ITEMS } from "./airportChecklist";
 
 const labels = {
   no_apto: "No apto",
   en_reparacion: "En reparación",
+  operativo_condicionado: "Operativo condicionado",
   con_novedades: "Con novedades",
   sin_novedades: "Sin novedades",
   operativo: "Operativo",
@@ -16,6 +23,7 @@ const labels = {
   ok: "Conforme",
   nc: "No conforme",
   na: "No aplica",
+  baja: "Fuera de servicio",
 };
 export const statusLabel = (value) =>
   labels[value] ||
@@ -97,9 +105,16 @@ export function vehicleRows(vehicles, checks, tickets, today) {
       open = byTickets.get(String(v.id)) || [];
     const last = history[0],
       controlled = history.some((c) => c.fecha === today),
-      critical = open.filter((t) => t.prioridad === "critica").length;
+      critical = open.filter((t) => t.prioridad === "critica").length,
+      estado = effectiveVehicleState(v, open),
+      notes = parseVehicleStateNotes(v.estado_notas);
     return {
       ...v,
+      estado,
+      workshopProvider:
+        estado === "en_reparacion" ? notes.proveedor_nombre || null : null,
+      workshopDate:
+        estado === "en_reparacion" ? notes.fecha_ingreso || null : null,
       plate: vehicleIdentity(v).dominio || "Sin patente",
       site: v.sede_nombre || v.sede || "Sin sede",
       history,
@@ -108,11 +123,15 @@ export function vehicleRows(vehicles, checks, tickets, today) {
       open,
       critical,
       priority:
-        (v.estado === "no_apto" || last?.estado === "no_apto" || critical
+        (estado === "no_apto" || last?.estado === "no_apto" || critical
           ? 100
           : 0) +
         (!controlled ? 10 : 0) +
-        (v.estado === "en_reparacion" ? 1 : 0),
+        (estado === "en_reparacion"
+          ? 2
+          : estado === "operativo_condicionado"
+            ? 1
+            : 0),
     };
   });
 }

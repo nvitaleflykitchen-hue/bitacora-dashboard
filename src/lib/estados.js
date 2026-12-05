@@ -30,7 +30,18 @@ export const REQ_ESTADO_COLOR = {
 export const ESCALAMIENTO_ESTADO_COLOR = { Pendiente: '#F59E0B', 'En gestión': '#50b4ff', Resuelto: '#39FF14' }
 
 // Activos / flota / matafuegos / documentos / proveedores
-export const ACTIVO_ESTADO_COLOR = { operativo: '#39FF14', en_reparacion: '#F59E0B', baja: '#FF2A2A' }
+export const ACTIVO_ESTADO_COLOR = {
+  operativo: '#39FF14',
+  operativo_condicionado: '#F59E0B',
+  en_reparacion: '#F97316',
+  baja: '#FF2A2A',
+}
+export const ACTIVO_ESTADO_LABEL = {
+  operativo: 'Operativo',
+  operativo_condicionado: 'Operativo condicionado',
+  en_reparacion: 'En reparación',
+  baja: 'Fuera de servicio',
+}
 export const MATAFUEGO_ESTADO_COLOR = { operativo: '#39FF14', vencido: '#FF2A2A', baja: '#6B7280' }
 export const DOC_ESTADO_COLOR = { vigente: '#39FF14', vencido: '#FF2A2A', baja: '#6B7280' }
 export const PROVEEDOR_ESTADO_COLOR = { activo: '#39FF14', inactivo: '#6B7280', bloqueado: '#FF2A2A' }

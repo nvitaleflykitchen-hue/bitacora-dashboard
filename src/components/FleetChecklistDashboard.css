@@ -135,13 +135,20 @@
 .fcc-warning {
   color: #9b6500;
 }
+.fcc-repair {
+  color: #c2410c;
+}
 .fcc-danger,
 .fcc-critical-text {
   color: #c32f40;
 }
 [data-theme="dark"] .fcc-warning,
 :root:not([data-theme="light"]) .fcc-warning {
-  color: #efb746;
+  color: #facc15;
+}
+[data-theme="dark"] .fcc-repair,
+:root:not([data-theme="light"]) .fcc-repair {
+  color: #fb923c;
 }
 [data-theme="dark"] .fcc-danger,
 [data-theme="dark"] .fcc-critical-text,

@@ -17,7 +17,7 @@ import { loadVehicleReport } from '../../lib/flotaReportData'
 import { downloadVehicleReportPdf } from '../../lib/flotaReportPdf'
 import VehicleQrButton from '../../components/VehicleQrButton'
 
-import { ACTIVO_ESTADO_COLOR as ESTADO_COLOR } from '../../lib/estados'
+import { ACTIVO_ESTADO_COLOR as ESTADO_COLOR, ACTIVO_ESTADO_LABEL as ESTADO_LABEL } from '../../lib/estados'
 const INPUT_S = { width:'100%', padding:'0.4rem 0.75rem', borderRadius:2, background:'var(--surface)', border:'1px solid rgba(107,114,128,0.3)', color:'var(--text)', fontSize:'0.875rem', fontFamily:'Inter,sans-serif', boxSizing:'border-box', outline:'none' }
 const LABEL_S = { color:'var(--text-dim)', fontSize:'0.62rem', textTransform:'uppercase', letterSpacing:'0.08em', display:'block', marginBottom:'0.35rem', fontFamily:"'Roboto Mono',monospace" }
 const ROW_S   = { marginBottom:'1rem' }
@@ -131,7 +131,7 @@ export function VehiculoModal({ vehiculo, sedes, onClose, onSaved, onCreateNoved
             </h2>
             {!isNew && (
               <div style={{ display:'flex', gap:6, marginTop:5 }}>
-                <span className='chip' style={{ background:`${ESTADO_COLOR[current.estado]||'#888'}18`, color:ESTADO_COLOR[current.estado]||'#888', border:`1px solid ${ESTADO_COLOR[current.estado]||'#888'}33`, borderRadius:2 }}>{current.estado}</span>
+                <span className='chip' style={{ background:`${ESTADO_COLOR[current.estado]||'#888'}18`, color:ESTADO_COLOR[current.estado]||'#888', border:`1px solid ${ESTADO_COLOR[current.estado]||'#888'}33`, borderRadius:2 }}>{ESTADO_LABEL[current.estado] || current.estado?.replaceAll('_',' ')}</span>
                 {current.dominio && <span className='chip' style={{ borderRadius:2 }}>{current.dominio}</span>}
               </div>
             )}
@@ -286,6 +286,8 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
           { label:'Doc. vencida', value: vencidos, color:'#FF2A2A' },
           { label:'Vence en 30 días', value: proximos, color:'#F59E0B' },
           { label:'Operativos', value: vehiculos.filter(v=>v.estado==='operativo').length, color:'#39FF14' },
+          { label:'Condicionados', value: vehiculos.filter(v=>v.estado==='operativo_condicionado').length, color:'#F59E0B' },
+          { label:'En reparación', value: vehiculos.filter(v=>v.estado==='en_reparacion').length, color:'#F97316' },
         ].map(k=>(
           <div key={k.label} style={{ background:'var(--surface)', borderRadius:3, padding:'0.75rem 1rem', flex:1, minWidth:120 }}>
             <p style={{ color:'var(--text-dim)', fontSize:'0.6rem', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:4 }}>{k.label}</p>
@@ -344,7 +346,7 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
                   <td style={{ padding:'0.6rem 0.9rem' }}>
                     <span style={{ fontSize:'0.65rem', fontWeight:700, padding:'0.2rem 0.5rem', borderRadius:4,
                       background:`${ESTADO_COLOR[v.estado]||'#555'}22`, color:ESTADO_COLOR[v.estado]||'#555' }}>
-                      {v.estado?.replace('_',' ')}
+                      {ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_',' ')}
                     </span>
                   </td>
                 </tr>

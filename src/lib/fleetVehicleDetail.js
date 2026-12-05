@@ -1,4 +1,10 @@
-import { FLEET_TZ, closedTicket, fleetToday } from "./flotaModel";
+import {
+  FLEET_TZ,
+  closedTicket,
+  effectiveVehicleState,
+  fleetToday,
+  parseVehicleStateNotes,
+} from "./flotaModel";
 import { GENERAL_VEHICLE_ITEMS } from "./generalVehicleChecklist";
 import { AIRPORT_ITEMS } from "./airportChecklist";
 export const controlDay = (value) =>
@@ -98,36 +104,47 @@ export function controlCalendar(
 export function operativeState(report) {
   const v = report.vehicle || {},
     open = (report.tickets || []).filter((t) => !closedTicket(t)),
-    critical = open.filter((t) => t.prioridad === "critica");
-  if (
-    ["baja", "en_reparacion", "fuera_servicio", "no_operativo"].includes(
-      v.estado,
-    )
-  )
+    critical = open.filter((t) => t.prioridad === "critica"),
+    notes = parseVehicleStateNotes(v.estado_notas),
+    effective = effectiveVehicleState(v, open);
+  if (["baja", "fuera_servicio", "no_operativo"].includes(effective))
     return {
-      label: v.estado === "baja" ? "Fuera de servicio" : "No operativo",
+      label: "Fuera de servicio",
       tone: "bad",
-      reason:
-        stateReason(v.estado_notas) || "Restricción registrada en la ficha",
+      reason: notes.motivo || "Restricción registrada en la ficha",
       date: v.estado_cambiado_at,
     };
-  if (v.estado === "operativo")
+  if (effective === "en_reparacion")
     return {
-      label: critical.length
-        ? "Operativo · revisar restricción"
-        : open.length
-          ? "Operativo con observaciones"
-          : "Operativo",
-      tone: critical.length ? "bad" : open.length ? "warn" : "good",
-      reason: critical.length
-        ? "Hay tickets críticos abiertos. El estado registrado requiere revisión."
-        : stateReason(v.estado_notas),
+      label: "En reparación",
+      tone: "bad",
+      provider: notes.proveedor_nombre || null,
+      entryDate: notes.fecha_ingreso || null,
+      reason: notes.motivo || "Ingreso registrado en proveedor",
+      date: v.estado_cambiado_at,
+    };
+  if (effective === "operativo_condicionado")
+    return {
+      label: "Operativo condicionado",
+      tone: critical.length ? "bad" : "warn",
+      reason:
+        notes.motivo ||
+        (critical.length
+          ? "Tiene tickets críticos abiertos sin ingreso a proveedor."
+          : "Tiene tickets abiertos pendientes sin ingreso a proveedor."),
+      date: v.estado_cambiado_at,
+    };
+  if (effective === "operativo")
+    return {
+      label: "Operativo",
+      tone: "good",
+      reason: notes.motivo || null,
       date: v.estado_cambiado_at,
     };
   return {
     label: "Estado no determinado",
     tone: "muted",
-    reason: stateReason(v.estado_notas),
+    reason: notes.motivo || null,
     date: v.estado_cambiado_at,
   };
 }

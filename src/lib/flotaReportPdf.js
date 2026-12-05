@@ -2,7 +2,8 @@ import {checklistDateTime} from './checklistReading'
 import {AIRPORT_ITEMS} from './airportChecklist'
 import {GENERAL_VEHICLE_ITEMS} from './generalVehicleChecklist'
 import { jsPDF } from 'jspdf'
-import { fleetDate, fleetDateTime, fleetToday, closedTicket, interventionDate, interventionKind } from './flotaModel'
+import { fleetDate, fleetDateTime, fleetToday, closedTicket, effectiveVehicleState, parseVehicleStateNotes, interventionDate, interventionKind } from './flotaModel'
+import { ACTIVO_ESTADO_LABEL } from './estados'
 
 const value = (v) => v === null || v === undefined || v === '' ? 'Sin registrar' : String(v)
 const slug = v => String(v || 'vehiculo').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')
@@ -65,18 +66,22 @@ export function createVehicleReportPdf(items, siteName, options = {}) {
 
   if (items.length > 1) {
     section('Resumen de la selección')
-    line(`Operativos: ${items.filter(i => i.vehicle.estado === 'operativo').length}  |  En reparación: ${items.filter(i => i.vehicle.estado === 'en_reparacion').length}  |  Otros: ${items.filter(i => !['operativo','en_reparacion'].includes(i.vehicle.estado)).length}`)
+    const stateOf = i => effectiveVehicleState(i.vehicle, (i.tickets || []).filter(t => !closedTicket(t)))
+    line(`Operativos: ${items.filter(i => stateOf(i) === 'operativo').length}  |  Operativos condicionados: ${items.filter(i => stateOf(i) === 'operativo_condicionado').length}  |  En reparación: ${items.filter(i => stateOf(i) === 'en_reparacion').length}  |  Otros: ${items.filter(i => !['operativo','operativo_condicionado','en_reparacion'].includes(stateOf(i))).length}`)
     items.forEach(({vehicle,documentation,tickets,plans}) => {
       const expired = documentation.filter(d => d.fecha_vencimiento && d.fecha_vencimiento < fleetToday()).length
-      entry(vehicle.nombre,[`Estado: ${value(vehicle.estado)}  |  Documentos vencidos: ${expired}  |  Tickets: ${tickets.length}  |  Planes: ${plans.length}`])
+      const effective = effectiveVehicleState(vehicle, (tickets || []).filter(t => !closedTicket(t)))
+      entry(vehicle.nombre,[`Estado: ${ACTIVO_ESTADO_LABEL[effective] || value(effective)}  |  Documentos vencidos: ${expired}  |  Tickets: ${tickets.length}  |  Planes: ${plans.length}`])
     })
   }
 
   items.forEach((item,index) => {
     if (index || items.length > 1) { pdf.addPage(); y = 18 }
     const {vehicle:v,documentation,fleetDocuments,plans,tickets,news,scaleReports = [],checks,extinguishers} = item
+    const effective = effectiveVehicleState(v, (tickets || []).filter(t => !closedTicket(t)))
+    const stateNotes = parseVehicleStateNotes(v.estado_notas)
     line(`${index+1}. ${v.nombre}`,{bold:true,size:14})
-    line(`Sede: ${value(v.sede_nombre)}  |  Estado: ${value(v.estado)}  |  Responsable: ${value(v.responsable)}`)
+    line(`Sede: ${value(v.sede_nombre)}  |  Estado: ${ACTIVO_ESTADO_LABEL[effective] || value(effective)}${effective === 'en_reparacion' && stateNotes.proveedor_nombre ? ` (${stateNotes.proveedor_nombre})` : ''}  |  Responsable: ${value(v.responsable)}`)
 
     section('Ficha del vehículo')
     line(`Código: ${value(v.codigo_interno)}  |  Categoría: ${value(v.categoria)}  |  Marca/modelo: ${value([v.marca,v.modelo].filter(Boolean).join(' '))}`)

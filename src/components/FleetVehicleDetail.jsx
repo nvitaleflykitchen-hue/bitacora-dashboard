@@ -254,6 +254,14 @@ export default function FleetVehicleDetail({
               <ShieldCheck size={28} />
               <div>
                 <strong>{state.label}</strong>
+                {state.provider && (
+                  <small>
+                    Proveedor: {state.provider}
+                    {state.entryDate
+                      ? ` · Ingreso ${fleetDate(state.entryDate)}`
+                      : ""}
+                  </small>
+                )}
                 <small>
                   {state.reason || "Estado registrado del vehículo"}
                 </small>
@@ -387,6 +395,14 @@ export default function FleetVehicleDetail({
             <button className="btn-ghost" onClick={onEdit}>
               Actualizar kilometraje
             </button>
+            {v.estado !== "en_reparacion" && (
+              <button
+                className="btn-ghost"
+                onClick={() => setAction("workshop")}
+              >
+                Registrar ingreso a proveedor
+              </button>
+            )}
             <button className="btn-ghost" onClick={() => setAction("state")}>
               Cambiar estado
             </button>
@@ -622,9 +638,10 @@ export default function FleetVehicleDetail({
             </h3>
             <p>
               Al confirmar un hallazgo se registra o actualiza el ticket de ese
-              punto. Las reiteraciones conservan el mismo ticket abierto; un
-              crítico restringe la unidad. La ficha conserva por separado el
-              resultado del control y el estado operativo.
+              punto y la unidad pasa a Operativo condicionado. Solo pasa a En
+              reparación cuando se registra su ingreso a un proveedor. La ficha
+              conserva por separado el resultado del control y el estado
+              operativo.
             </p>
             {critical.length > 0 && (
               <p className="fv-alert">
@@ -790,6 +807,14 @@ export default function FleetVehicleDetail({
                 Ver ticket
               </button>
             )}
+            {e.record.proveedor_nombre && (
+              <p>
+                Proveedor: {e.record.proveedor_nombre}
+                {e.record.fecha_ingreso
+                  ? ` · Ingreso: ${fleetDate(e.record.fecha_ingreso)}`
+                  : ""}
+              </p>
+            )}
             {e.record.autor && <p>Registrado por {e.record.autor}</p>}
             {e.record.antes && (
               <p>
@@ -825,9 +850,10 @@ export default function FleetVehicleDetail({
           <p className="fv-empty">Sin acontecimientos registrados.</p>
         )}
       </section>
-      {action === "state" && (
+      {(action === "state" || action === "workshop") && (
         <FleetStateDialog
           report={report}
+          initialState={action === "workshop" ? "en_reparacion" : null}
           onClose={() => setAction(null)}
           onSaved={reset}
         />

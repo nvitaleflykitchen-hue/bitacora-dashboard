@@ -75,6 +75,16 @@ describe("control de flota", () => {
       last: { estado: "apto" },
     });
     expect(rows[0].history).toHaveLength(2);
+    const conditioned = vehicleRows(
+      [{ id: "c", nombre: "Unidad en calle", estado: "operativo" }],
+      [],
+      [{ activo_id: "c", estado: "abierto", prioridad: "alta" }],
+      "2026-12-04",
+    );
+    expect(conditioned[0].estado).toBe("operativo_condicionado");
+    expect(statusLabel("operativo_condicionado")).toBe(
+      "Operativo condicionado",
+    );
   });
   it("calendario semanal cruza año y mensual contempla febrero bisiesto", () => {
     expect(calendarDays("2027-01-01", "week")).toEqual([

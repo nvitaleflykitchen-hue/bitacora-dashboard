@@ -9,6 +9,20 @@ export const fleetDateTime = value => value ? new Date(value).toLocaleString('es
 export const interventionDate = t => t.fecha_intervencion || t.fecha_cierre || null
 export const ticketDate = t => interventionDate(t) || t.created_at
 export const closedTicket = t => ['resuelto','cerrado','rechazado','cancelado'].includes(t.estado)
+export function parseVehicleStateNotes(value) {
+  if (!value) return {}
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed : { motivo: String(value) }
+  } catch {
+    return { motivo: String(value) }
+  }
+}
+export function effectiveVehicleState(vehicle, openTickets = []) {
+  const raw = vehicle?.estado || 'operativo'
+  if (raw === 'operativo' && openTickets.length > 0) return 'operativo_condicionado'
+  return raw
+}
 export function interventionKind(t) {
   if (['cancelado','rechazado'].includes(t.estado)) return 'Cancelado / rechazado'
   if (!closedTicket(t)) return 'Pendiente'

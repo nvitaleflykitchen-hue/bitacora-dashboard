@@ -22,3 +22,21 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Se ejecutaron por separado los pasos restantes: test:accesos, test:mcp, test:pases, test:seguridad, verify-comedor-qr, verify-flota y build: aprobados. Logs locales fuera del repositorio, en el directorio padre del worktree.
 - No afirmar que el check estándar completo fue verde. Validar CI antes de integrar; sin autorización de merge/despliegue productivo.
 - Rama original de Codex permanece en 922c3a3 y limpia; GitHub main sin cambios de esta tarea.
+
+## 2026-12-05 — Antigravity implementa `Operativo condicionado` e ingreso registrado a proveedor en Flota
+- Objetivo: separar unidades en servicio con tickets/hallazgos abiertos (`operativo_condicionado` / "Operativo condicionado") de unidades ingresadas físicamente a taller (`en_reparacion` / "En reparación"), exigiendo proveedor registrado tanto desde la ficha del vehículo como al pasar un ticket con proveedor a "En Progreso".
+- Rama y base: `antigravity/flota-operativo-condicionado`, sobre `origin/main` (`16e4a4d`, post PR `#224`) + commit de onboarding (`206138a`).
+- Archivos modificados/creados:
+  - `supabase/migrations/20261205153000_flota_operativo_condicionado_proveedor.sql`: amplía `activos_estado_check` con `'operativo_condicionado'`; normaliza con traza inmutable `ESTADO_VEHICULO::` los 5 vehículos en `'en_reparacion'` sin proveedor (`AH172MY`, `AH172MS`, `AH213XP`, `JDN192`, `JDN191`) y los vehículos `'operativo'` con tickets abiertos; cambia `flota_hallazgo_registrar` para pasar `'operativo' -> 'operativo_condicionado'` (nunca a `'en_reparacion'`); agrega trigger `trg_flota_ticket_condicionar` en `mantenimiento.tickets`; exige `proveedor_id` real (`mantenimiento.proveedores`) y registra `proveedor_nombre` + `fecha_ingreso` en `flota_estado_cambiar` / `flota_auditar_activo`.
+  - `src/lib/estados.js`, `src/lib/flotaModel.js`, `src/lib/fleetChecklistControl.js`, `src/lib/fleetVehicleDetail.js`, `src/lib/flotaReportPdf.js`: etiquetas, colores, cálculo defensivo `effectiveVehicleState` y visualización de proveedor/fecha de ingreso.
+  - `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetVehicleDetail.jsx`, `src/components/FleetStateDialog.jsx`, `src/views/mantenimiento/MntVehiculos.jsx`, `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/mobile/MobileFlota.jsx`: acción explícita «Registrar ingreso a proveedor» en ficha, selector obligatorio de proveedor/fecha/ticket al pasar a «En reparación», casilla en `TicketModal` y confirmación en Kanban al pasar un ticket con proveedor a «En Progreso».
+  - `scripts/verify-flota.mjs`, `src/lib/fleetChecklistControl.test.js`, `src/lib/fleetVehicleDetail.test.js`, `src/components/FleetVehicleDetail.test.jsx`, `src/views/mantenimiento/MntVehiculos.test.jsx`, `docs/FLOTA_CONTROL.md`, `docs/DECISIONS.md`.
+- Pruebas ejecutadas y resultados:
+  - `node scripts/verify-flota.mjs` (Postgres local aislado PGlite): aprobado (normalización, idempotencia, `operativo_condicionado`, rechazo de `en_reparacion` sin proveedor, alta con proveedor/ticket, rehabilitación con evidencia HTTPS, trigger por ticket manual y permisos).
+  - Vitest (10 suites de Flota, 36 tests): `36/36` aprobados.
+  - `npm run lint`: aprobado (`0` errores, `8` advertencias preexistentes).
+  - `npm run build`: aprobado (`4014` módulos en `17.67 s`).
+- DB/deploy:
+  - **SQL aplicado y verificado en `mixyhfdlzjarvszinytk` (2026-12-05):** 8 unidades sin tickets quedaron en `operativo`, 13 unidades con tickets abiertos sin taller quedaron en `operativo_condicionado` (`0` falsos `en_reparacion`) y RLS activo confirmado (`relrowsecurity = true` en `activos`, `tickets` y `visitas_activo`).
+  - Se actualizó la configuración local de MCP quitando `read_only=true` por pedido expreso de Nicolás, manteniendo fijo `project_ref=mixyhfdlzjarvszinytk&features=database,docs` y conservando la regla obligatoria de mostrar SQL y pedir confirmación antes de cualquier escritura.
+  - Pendiente únicamente confirmación expresa de Nicolás para publicar el frontend nuevo en `main` (Vercel).

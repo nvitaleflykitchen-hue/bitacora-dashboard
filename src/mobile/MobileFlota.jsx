@@ -8,7 +8,7 @@ import { downloadVehicleReportPdf } from '../lib/flotaReportPdf'
 import { fleetToday } from '../lib/flotaModel'
 import React, { lazy, Suspense, useState, useEffect } from 'react'
 import { getActivos, getPoes, getSedes } from '../lib/queries'
-import { ACTIVO_ESTADO_COLOR, DOC_ESTADO_COLOR } from '../lib/estados'
+import { ACTIVO_ESTADO_COLOR, ACTIVO_ESTADO_LABEL, DOC_ESTADO_COLOR } from '../lib/estados'
 import { toast } from '../lib/feedback'
 import { mensajeError } from '../lib/errores'
 import SkeletonTable from '../components/SkeletonTable'
@@ -123,7 +123,7 @@ export default function MobileFlota({ focusContext, onCreateNovedad }) {
                   )}
                 </div>
                 <p style={{ color: 'var(--text-dim)', fontSize: '0.68rem', margin: '3px 0 0' }}>
-                  {v.marca || ''} {v.modelo || ''} · {v.estado?.replace('_', ' ') || '—'} · {v.sede_nombre || v.sede || ''}
+                  {v.marca || ''} {v.modelo || ''} · {ACTIVO_ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_', ' ') || '—'} · {v.sede_nombre || v.sede || ''}
                 </p>
               </button>
             )

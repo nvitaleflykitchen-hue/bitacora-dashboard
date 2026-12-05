@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Flota > Checklist presenta Control diario, Historial e Indicadores. Reutiliza las consultas autorizadas y paginadas de activos, visitas, tickets y el historial aeroportuario. El estado operativo proviene de la ficha; el resultado del checklist y el cumplimiento por unidad/día se muestran por separado. Los filtros de cumplimiento de hoy no afectan el historial.
+Flota > Checklist presenta Control diario, Historial e Indicadores. Reutiliza las consultas autorizadas y paginadas de activos, visitas, tickets y el historial aeroportuario. El estado operativo distingue entre **Operativo** (sin pendientes), **Operativo condicionado** (unidad en servicio con tickets o hallazgos abiertos pendientes de intervención) y **En reparación** (unidad ingresada físicamente en un proveedor/taller registrado con fecha y trazabilidad); el resultado del checklist y el cumplimiento por unidad/día se muestran por separado. Los filtros de cumplimiento de hoy no afectan el historial.
 
 La matriz semanal/mensual usa la flota y sede actuales. Sin registro histórico no equivale a incumplimiento: no se infieren asignaciones pasadas. Los indicadores históricos cuentan controles, no unidades únicas salvo donde se indica expresamente. Las fotos de gran porte usan el servicio existente de URLs firmadas. El formato general no almacena fotos propias; las evidencias de tickets permanecen en la ficha.
 

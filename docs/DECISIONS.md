@@ -115,3 +115,11 @@ Esto es distinto del hallazgo de PROJECT_STATUS.md §4 sobre 11 tablas ajenas de
 ## 6. Limitaciones de este documento
 
 No existe historial de commits ni changelog versionado, por lo que las decisiones documentadas aquí son las que quedaron registradas en `BITACORA.MD.docx` (una sesión puntual) o las que se pueden inferir razonablemente de la estructura del código y el esquema. Es probable que existan otras decisiones de diseño tomadas verbalmente o en conversaciones no documentadas, que no están reflejadas acá.
+
+## 7. Estados operativos de Flota: `operativo_condicionado` vs `en_reparacion` (2026-12-05)
+
+- **Problema observado:** registrar un hallazgo crítico en checklist o tener tickets abiertos pasaba la unidad a `en_reparacion` aunque el vehículo siguiera prestando servicio en la sede sin haber ingresado a ningún taller.
+- **Decisión de negocio:**
+  1. Se incorpora `operativo_condicionado` (**Operativo condicionado**) en `mantenimiento.activos`: aplica a todo vehículo activo en sede que registra tickets o hallazgos abiertos pendientes de resolución sin haber ingresado físicamente a un proveedor.
+  2. `en_reparacion` (**En reparación**) queda reservado exclusivamente para unidades cuyo ingreso físico a un proveedor (`mantenimiento.proveedores`) ha sido registrado con proveedor, fecha y motivo auditados (desde la ficha operativa del vehículo o al pasar un ticket con proveedor a *En Progreso*).
+  3. Volver a `operativo` pleno sigue exigiendo cero tickets abiertos, ticket resuelto y evidencia HTTPS verificable.

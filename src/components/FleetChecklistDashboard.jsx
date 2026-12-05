@@ -40,17 +40,21 @@ const EMPTY = [];
 function Badge({ value, children }) {
   const tone = ["no_apto", "critico", "critica"].includes(value)
     ? "danger"
-    : [
-          "en_reparacion",
-          "observado",
-          "con_novedades",
-          "pendiente",
-          "nc",
-        ].includes(value)
-      ? "warning"
-      : ["operativo", "apto", "sin_novedades", "ok", "completo"].includes(value)
-        ? "success"
-        : "neutral";
+    : value === "en_reparacion"
+      ? "repair"
+      : [
+            "operativo_condicionado",
+            "observado",
+            "con_novedades",
+            "pendiente",
+            "nc",
+          ].includes(value)
+        ? "warning"
+        : ["operativo", "apto", "sin_novedades", "ok", "completo"].includes(
+              value,
+            )
+          ? "success"
+          : "neutral";
   return (
     <span className={`fcc-badge fcc-${tone}`}>
       {children || statusLabel(value)}
@@ -154,6 +158,12 @@ function Detail({ row, initialKey, tickets, onClose, onStart, onOpenVehicle }) {
             <div>
               Estado operativo
               <Badge value={row.estado} />
+              {row.workshopProvider && (
+                <small>
+                  Proveedor: {row.workshopProvider}
+                  {row.workshopDate ? ` · ${fleetDate(row.workshopDate)}` : ""}
+                </small>
+              )}
             </div>
             <div>
               Cumplimiento de hoy
@@ -642,7 +652,7 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
           Estado operativo
           <select value={state} onChange={(e) => setState(e.target.value)}>
             <option value="">Todos los estados</option>
-            {[...new Set(vehicles.map((v) => v.estado).filter(Boolean))]
+            {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
               .sort()
               .map((s) => (
                 <option key={s} value={s}>
@@ -694,8 +704,10 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
                 {[
                   [
                     "Disponibilidad operativa",
-                    `${visible.filter((r) => r.estado === "operativo").length}/${visible.length}`,
-                    "Estado de la ficha",
+                    `${visible.filter((r) => ["operativo", "operativo_condicionado"].includes(r.estado)).length}/${visible.length}`,
+                    visible.some((r) => r.estado === "operativo_condicionado")
+                      ? `${visible.filter((r) => r.estado === "operativo_condicionado").length} condicionados · En servicio`
+                      : "Estado de la ficha",
                     "success",
                   ],
                   [
@@ -798,6 +810,14 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
                           <td>{row.site}</td>
                           <td>
                             <Badge value={row.estado} />
+                            {row.workshopProvider && (
+                              <small>
+                                {row.workshopProvider}
+                                {row.workshopDate
+                                  ? ` · ${fleetDate(row.workshopDate)}`
+                                  : ""}
+                              </small>
+                            )}
                           </td>
                           <td>
                             {row.last
