@@ -37,22 +37,41 @@ describe("ficha operativa de flota", () => {
     expect(c.days[0].controls).toHaveLength(1);
     expect(c.days[1].result).toBe("sin_registro");
   });
-  it("no convierte un checklist limpio en rehabilitación", () => {
+  it("no convierte un checklist limpio en rehabilitación y distingue Operativo condicionado de En reparación", () => {
     expect(
       operativeState({
         vehicle: {
           estado: "en_reparacion",
-          estado_notas: '{"motivo":"Frenos"}',
+          estado_notas:
+            '{"motivo":"Frenos","proveedor_nombre":"Taller Norte","fecha_ingreso":"2026-12-05"}',
         },
         checks: [{ estado: "apto" }],
       }),
-    ).toMatchObject({ label: "No operativo", reason: "Frenos", tone: "bad" });
+    ).toMatchObject({
+      label: "En reparación",
+      provider: "Taller Norte",
+      entryDate: "2026-12-05",
+      reason: "Frenos",
+      tone: "bad",
+    });
     expect(
       operativeState({
         vehicle: { estado: "operativo" },
         tickets: [{ estado: "abierto", prioridad: "critica" }],
-      }).tone,
-    ).toBe("bad");
+      }),
+    ).toMatchObject({
+      label: "Operativo condicionado",
+      tone: "bad",
+    });
+    expect(
+      operativeState({
+        vehicle: { estado: "operativo_condicionado" },
+        tickets: [{ estado: "abierto", prioridad: "media" }],
+      }),
+    ).toMatchObject({
+      label: "Operativo condicionado",
+      tone: "warn",
+    });
   });
   it("prioriza hallazgos y conserva claves históricas fuera de la configuración actual", () => {
     expect(
