@@ -22,3 +22,13 @@ describe('Checklist gran porte',()=>{
     form.respuestas.luces='ok';form.respuestas.urea='na';form.observaciones='';expect(validateAirportChecklist(form)).toBeNull()
   })
 })
+it('frenos es obligatorio en todos los modelos y no permite No aplica',()=>{
+ expect(AIRPORT_ITEMS.filter(i=>i.id==='frenos')).toHaveLength(1)
+ expect(AIRPORT_ITEMS).toHaveLength(17)
+ const form=valid();delete form.respuestas.frenos
+ expect(validateAirportChecklist(form)).toMatch(/todos los puntos/)
+ form.respuestas.frenos='na';expect(validateAirportChecklist(form)).toMatch(/todos los puntos/)
+ form.respuestas.frenos='ok';expect(validateAirportChecklist(form)).toBeNull()
+ form.respuestas.frenos='nc';expect(validateAirportChecklist(form)).toMatch(/Describí/)
+ form.observaciones='Vibración al frenar';expect(validateAirportChecklist(form)).toBeNull()
+})

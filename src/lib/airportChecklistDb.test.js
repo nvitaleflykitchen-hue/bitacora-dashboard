@@ -8,7 +8,8 @@ const admin='00000000-0000-4000-8000-000000000001',op='00000000-0000-4000-8000-0
 const check='00000000-0000-4000-8000-000000000100',vehicle=AIRPORT_VEHICLES[0].id
 let db
 const login=id=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${id}',false)`)
-const answers=()=>Object.fromEntries(AIRPORT_ITEMS.map(i=>[i.id,'ok']))
+// Baseline histórico de 16 puntos; la migración de frenos se verifica al final.
+const answers=()=>Object.fromEntries(AIRPORT_ITEMS.filter(i=>i.id!=='frenos').map(i=>[i.id,'ok']))
 const save=(id=check,asset=vehicle,turno='mañana',km=100,resp=answers(),obs='')=>db.query('select public.aero_checklist_guardar($1,$2,$3,$4,$5,$6,$7) as result',[id,asset,turno,km,'1/2',resp,obs])
 beforeAll(async()=>{
   db=new PGlite()
@@ -80,4 +81,27 @@ it('protege fotos incluso si existen políticas amplias previas',async()=>{
   await login(peer);expect((await db.query("select * from storage.objects where bucket_id='checklist-aeropuerto-fotos'")).rows).toHaveLength(1)
   await login(op);await db.query("delete from storage.objects where bucket_id='checklist-aeropuerto-fotos'")
   expect((await db.query("select * from storage.objects where bucket_id='checklist-aeropuerto-fotos'")).rows).toHaveLength(1)
+})
+it('exige frenos en nuevos controles sin alterar históricos ni permisos',async()=>{
+  await db.exec('reset role')
+  for(const file of ['20261118204009_checklist_sin_turnos.sql','20261119120056_checklist_na_sin_justificacion.sql','20261205123236_flota_frenos_gran_porte.sql'])await db.exec(readFileSync(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
+  await login(op)
+  const newId='00000000-0000-4000-8000-000000000104'
+  const complete={...answers(),frenos:'ok'}
+  await expect(save(newId,vehicle,null,100,answers())).rejects.toThrow(/17 controles/)
+  await expect(save(newId,vehicle,null,100,{...complete,frenos:'na'})).rejects.toThrow(/inválida: frenos/)
+  await expect(save(newId,vehicle,null,100,{...complete,frenos:'nc'})).rejects.toThrow(/Describí/)
+  const responses={...complete,frenos:'nc'}, note='Respuesta deficiente al frenar'
+  const saved=(await save(newId,vehicle,null,100,responses,note)).rows[0].result
+  expect(saved).toMatchObject({version:3,resultado:'con_novedades',respuestas:{frenos:'nc'},creado_por:op})
+  expect((await save(newId,vehicle,null,100,responses,note)).rows[0].result.id).toBe(newId)
+  // El reintento del control anterior a la migración conserva la idempotencia.
+  expect((await save()).rows[0].result.respuestas).not.toHaveProperty('frenos')
+  const history=(await db.query('select public.aero_checklist_historial($1) as h',[vehicle])).rows[0].h
+  expect(history).toHaveLength(2)
+  expect(history.find(c=>c.id===check).respuestas).not.toHaveProperty('frenos')
+  await db.exec('reset role')
+  expect((await db.query('select estado from mantenimiento.activos where id=$1',[vehicle])).rows[0].estado).toBe('en_reparacion')
+  await login(other);await expect(save(newId,vehicle,null,100,complete)).rejects.toThrow(/sin acceso/)
+  await db.exec('reset role;set role anon');await expect(save(newId,vehicle,null,100,complete)).rejects.toThrow(/permission denied/)
 })

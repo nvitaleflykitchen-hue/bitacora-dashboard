@@ -13,6 +13,7 @@ export const AIRPORT_ITEMS = [
   ['tarjeta_verde','Tarjeta verde','Limpieza y documentación'],
   ['parking','Tarjeta de parking','Limpieza y documentación'],
   ['cubiertas','Estado de cubiertas','Limpieza y documentación'],
+  ['frenos','Verificación de frenos','Elementos y funcionamiento'],
   ['urea','Urea','Elementos y funcionamiento',true],
   ['luces','Luces','Elementos y funcionamiento'],
   ['conos','Conos','Elementos y funcionamiento'],
