@@ -52,4 +52,11 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx eslint` sobre los archivos modificados: `0` errores, `0` advertencias.
   - `npx vitest run src/views/mantenimiento/MntFlotaGestion.test.jsx`: `2/2` aprobados.
   - `npm run build`: aprobado (`4014` módulos).
-- DB/deploy: no requiere SQL (100% frontend); pendiente de confirmación de Nicolás para publicar en `main`.
+- DB/deploy: no requiere SQL (100% frontend); pendiente de confirmación de Nicolás para publicar en `main`. (Publicado en `95a63e8` y verificado `READY` en Vercel `dpl_7DdRoxf6AzbpGGMqzQVc3D2A3fJo`).
+
+## 2026-12-05 — Antigravity incorpora ocultamiento de dashboard con encabezado y filtros fijos en Flota
+- Objetivo: permitir ocultar únicamente el bloque de tarjetas KPI del dashboard en `Flota > Vehículos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), dejando el encabezado y la barra completa de filtros siempre fijos arriba y concentrando el scroll exclusivamente en el listado (con cabeceras de columna fijas).
+- Rama y base: `antigravity/flota-dashboard-replegable`, desde `origin/main` (`95a63e8`).
+- Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
+- Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados) y `npm run build`.
+- DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.

@@ -7,12 +7,15 @@ import React, {
 } from "react";
 import {
   Car,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   RefreshCw,
   Plus,
   X,
   ArrowUpDown,
 } from "lucide-react";
+import usePersistedState from "../hooks/usePersistedState";
 import { useAuth } from "../lib/auth";
 import { getActivos } from "../lib/queries";
 import { supabase } from "../lib/supabase";
@@ -423,7 +426,12 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
     [to, setTo] = useState(fleetToday),
     [sort, setSort] = useState({ key: "priority", dir: -1 }),
     [detail, setDetail] = useState(null),
-    [historyPage, setHistoryPage] = useState(1);
+    [historyPage, setHistoryPage] = useState(1),
+    [dashboardHidden, setDashboardHidden] = usePersistedState(
+      "flotaChecklist.dashboardOculto",
+      false,
+      { validate: (v) => typeof v === "boolean" },
+    );
   const scope = JSON.stringify(allowedSedeIds ?? null),
     request = useRef(0);
   const load = useCallback(async () => {
@@ -572,108 +580,131 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
     </div>
   );
   return (
-    <section className="fcc" aria-label="Tablero de checklists de flota">
-      <PageHeader
-        title="Control de flota"
-        subtitle="Control vehicular multisede · Flota general y gran porte"
-        icon={Car}
-      >
-        <button className="btn-secondary" onClick={load} disabled={busy}>
-          <RefreshCw size={15} /> Actualizar tablero
-        </button>
-        <button className="btn-primary" onClick={() => onStart(vehicle)}>
-          <Plus size={16} /> Nuevo checklist
-        </button>
-      </PageHeader>
-      <div className="fcc-tabs" role="tablist" aria-label="Vistas de checklist">
-        {[
-          ["daily", "Control diario"],
-          ["history", "Historial"],
-          ["metrics", "Indicadores"],
-        ].map(([id, label]) => (
-          <button
-            role="tab"
-            id={`fcc-tab-${id}`}
-            aria-controls={`fcc-panel-${id}`}
-            aria-selected={tab === id}
-            key={id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="fcc-filters">
-        <label>
-          Sede
-          <select
-            aria-label="Sede del tablero"
-            value={site}
-            onChange={(e) => {
-              setSite(e.target.value);
-              setVehicle("");
-            }}
-          >
-            <option value="">Todas las sedes</option>
-            {sites.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Vehículo
-          <select
-            aria-label="Vehículo del tablero"
-            value={vehicle}
-            onChange={(e) => setVehicle(e.target.value)}
-          >
-            <option value="">Todos los vehículos</option>
-            {vehicles
-              .filter((v) => !site || String(v.sede_id ?? "none") === site)
-              .map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.nombre}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="fcc-search">
-          Buscar
-          <input
-            type="search"
-            placeholder="Vehículo o patente…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <label>
-          Estado operativo
-          <select value={state} onChange={(e) => setState(e.target.value)}>
-            <option value="">Todos los estados</option>
-            {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
-              .sort()
-              .map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(s)}
-                </option>
-              ))}
-          </select>
-        </label>
-        {tab === "daily" && (
-          <label>
-            Cumplimiento hoy
-            <select
-              value={compliance}
-              onChange={(e) => setCompliance(e.target.value)}
+    <section
+      className={`fcc${tab === "daily" ? " fcc-daily-fixed" : ""}`}
+      aria-label="Tablero de checklists de flota"
+    >
+      <div className="fcc-top-fixed">
+        <PageHeader
+          title="Control de flota"
+          subtitle="Control vehicular multisede · Flota general y gran porte"
+          icon={Car}
+        >
+          {tab === "daily" && (
+            <button
+              type="button"
+              className="btn-ghost"
+              aria-expanded={!dashboardHidden}
+              onClick={() => setDashboardHidden((v) => !v)}
+              style={
+                dashboardHidden ? { color: "var(--phosphor)" } : undefined
+              }
             >
-              <option value="">Todos</option>
-              <option value="pending">Pendientes</option>
-              <option value="done">Controlados</option>
+              {dashboardHidden ? (
+                <ChevronDown size={15} />
+              ) : (
+                <ChevronUp size={15} />
+              )}
+              {dashboardHidden ? "Mostrar dashboard" : "Ocultar dashboard"}
+            </button>
+          )}
+          <button className="btn-secondary" onClick={load} disabled={busy}>
+            <RefreshCw size={15} /> Actualizar tablero
+          </button>
+          <button className="btn-primary" onClick={() => onStart(vehicle)}>
+            <Plus size={16} /> Nuevo checklist
+          </button>
+        </PageHeader>
+        <div className="fcc-tabs" role="tablist" aria-label="Vistas de checklist">
+          {[
+            ["daily", "Control diario"],
+            ["history", "Historial"],
+            ["metrics", "Indicadores"],
+          ].map(([id, label]) => (
+            <button
+              role="tab"
+              id={`fcc-tab-${id}`}
+              aria-controls={`fcc-panel-${id}`}
+              aria-selected={tab === id}
+              key={id}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="fcc-filters">
+          <label>
+            Sede
+            <select
+              aria-label="Sede del tablero"
+              value={site}
+              onChange={(e) => {
+                setSite(e.target.value);
+                setVehicle("");
+              }}
+            >
+              <option value="">Todas las sedes</option>
+              {sites.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
-        )}
+          <label>
+            Vehículo
+            <select
+              aria-label="Vehículo del tablero"
+              value={vehicle}
+              onChange={(e) => setVehicle(e.target.value)}
+            >
+              <option value="">Todos los vehículos</option>
+              {vehicles
+                .filter((v) => !site || String(v.sede_id ?? "none") === site)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.nombre}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="fcc-search">
+            Buscar
+            <input
+              type="search"
+              placeholder="Vehículo o patente…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <label>
+            Estado operativo
+            <select value={state} onChange={(e) => setState(e.target.value)}>
+              <option value="">Todos los estados</option>
+              {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
+                .sort()
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {statusLabel(s)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {tab === "daily" && (
+            <label>
+              Cumplimiento hoy
+              <select
+                value={compliance}
+                onChange={(e) => setCompliance(e.target.value)}
+              >
+                <option value="">Todos</option>
+                <option value="pending">Pendientes</option>
+                <option value="done">Controlados</option>
+              </select>
+            </label>
+          )}
+        </div>
       </div>
       {error ? (
         <p role="alert" className="fcc-error">
@@ -692,62 +723,69 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
         >
           {tab === "daily" ? (
             <>
-              <div className="fcc-section-header">
-                <h2>
-                  Situación actual <small>{fleetDate(today)}</small>
-                </h2>
-                <span className="fcc-muted">
-                  Según los filtros seleccionados
-                </span>
-              </div>
-              <div className="fcc-kpis">
-                {[
-                  [
-                    "Disponibilidad operativa",
-                    `${visible.filter((r) => ["operativo", "operativo_condicionado"].includes(r.estado)).length}/${visible.length}`,
-                    visible.some((r) => r.estado === "operativo_condicionado")
-                      ? `${visible.filter((r) => r.estado === "operativo_condicionado").length} condicionados · En servicio`
-                      : "Estado de la ficha",
-                    "success",
-                  ],
-                  [
-                    "Cumplimiento diario",
-                    `${controlled}/${visible.length}`,
-                    "Unidades controladas hoy",
-                    "success",
-                  ],
-                  [
-                    "Controles pendientes",
-                    visible.length - controlled,
-                    "Unidades sin control hoy",
-                    "warning",
-                  ],
-                  [
-                    "Tickets abiertos",
-                    open.length,
-                    "Estado actual de tickets",
-                    "warning",
-                  ],
-                  [
-                    "Tickets críticos",
-                    critical,
-                    "Abiertos de prioridad crítica",
-                    "danger",
-                  ],
-                ].map(([label, value, hint, tone]) => (
-                  <article key={label} className={`fcc-kpi fcc-${tone}`}>
-                    <p>{label}</p>
-                    <strong>{value}</strong>
-                    <small>{hint}</small>
-                  </article>
-                ))}
-              </div>
-              <p className="fcc-muted">
-                Cumplimiento por unidad única, incluso en reparación. Completar
-                un checklist no cambia el estado operativo ni habilita el
-                vehículo.
-              </p>
-              <section className="fcc-panel">
+              {!dashboardHidden && (
+                <div className="fcc-dashboard-summary">
+                  <div className="fcc-section-header">
+                    <h2>
+                      Situación actual <small>{fleetDate(today)}</small>
+                    </h2>
+                    <span className="fcc-muted">
+                      Según los filtros seleccionados
+                    </span>
+                  </div>
+                  <div className="fcc-kpis">
+                    {[
+                      [
+                        "Disponibilidad operativa",
+                        `${visible.filter((r) => ["operativo", "operativo_condicionado"].includes(r.estado)).length}/${visible.length}`,
+                        visible.some((r) => r.estado === "operativo_condicionado")
+                          ? `${visible.filter((r) => r.estado === "operativo_condicionado").length} condicionados · En servicio`
+                          : "Estado de la ficha",
+                        "success",
+                      ],
+                      [
+                        "Cumplimiento diario",
+                        `${controlled}/${visible.length}`,
+                        "Unidades controladas hoy",
+                        "success",
+                      ],
+                      [
+                        "Controles pendientes",
+                        visible.length - controlled,
+                        "Unidades sin control hoy",
+                        "warning",
+                      ],
+                      [
+                        "Tickets abiertos",
+                        open.length,
+                        "Estado actual de tickets",
+                        "warning",
+                      ],
+                      [
+                        "Tickets críticos",
+                        critical,
+                        "Abiertos de prioridad crítica",
+                        "danger",
+                      ],
+                    ].map(([label, value, hint, tone]) => (
+                      <article key={label} className={`fcc-kpi fcc-${tone}`}>
+                        <p>{label}</p>
+                        <strong>{value}</strong>
+                        <small>{hint}</small>
+                      </article>
+                    ))}
+                  </div>
+                  <p className="fcc-muted">
+                    Cumplimiento por unidad única, incluso en reparación. Completar
+                    un checklist no cambia el estado operativo ni habilita el
+                    vehículo.
+                  </p>
+                </div>
+              )}
+              <section
+                className="fcc-panel fcc-daily-list-panel"
+                style={dashboardHidden ? { marginTop: 0 } : undefined}
+              >
                 <div className="fcc-section-header">
                   <h3>
                     Estado por vehículo <small>{visible.length} unidades</small>

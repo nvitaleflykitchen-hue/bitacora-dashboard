@@ -11,7 +11,7 @@ vi.mock('../../lib/supabase',()=>({supabase:{},db:()=>({})}))
 vi.mock('../../lib/flotaReportData',()=>({loadVehicleReport:vi.fn()}))
 vi.mock('../../lib/flotaVehicleSave',()=>({saveFleetVehicle:vi.fn()}))
 vi.mock('../../components/DocumentacionChecklist',()=>({default:()=>null}))
-beforeEach(()=>{vi.stubGlobal('React',React)})
+beforeEach(()=>{localStorage.clear();vi.stubGlobal('React',React)})
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 
 it('recarga la ficha y guarda sólo la edición, conservando notas y serie',async()=>{
@@ -63,4 +63,20 @@ it('filtra por sede (incluida sin sede), estado, documentación, búsqueda sin t
   fireEvent.change(screen.getByLabelText('Documentación y vencimientos'), { target: { value: 'vencida' } })
   expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
   expect(within(table).queryByText('Berlingo - AA341AD')).not.toBeInTheDocument()
+
+  // Ocultar dashboard esconde solo las tarjetas KPI y mantiene fijos el encabezado, los filtros y el listado
+  expect(screen.getByRole('region', { name: 'Dashboard de flota' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Ocultar dashboard/i }))
+  expect(screen.queryByRole('region', { name: 'Dashboard de flota' })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Gestión Flota' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Sede de flota')).toBeInTheDocument()
+  expect(screen.getByLabelText('Vehículo de flota')).toBeInTheDocument()
+  expect(screen.getByLabelText('Buscar vehículo')).toBeInTheDocument()
+  expect(screen.getByLabelText('Estado operativo de flota')).toBeInTheDocument()
+  expect(screen.getByLabelText('Documentación y vencimientos')).toBeInTheDocument()
+  expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
+
+  // Mostrar dashboard vuelve a desplegar las tarjetas KPI
+  fireEvent.click(screen.getByRole('button', { name: /Mostrar dashboard/i }))
+  expect(screen.getByRole('region', { name: 'Dashboard de flota' })).toBeInTheDocument()
 })

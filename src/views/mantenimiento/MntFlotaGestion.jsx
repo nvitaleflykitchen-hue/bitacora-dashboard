@@ -7,7 +7,8 @@ import { fmtFecha } from '../../lib/dateUtils'
 import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { getActivos, getProveedores, getSedes } from '../../lib/queries'
-import { ArrowUpDown, Plus, RefreshCw, FileDown, X } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, ChevronUp, Plus, RefreshCw, FileDown, X } from 'lucide-react'
+import usePersistedState from '../../hooks/usePersistedState'
 import PageHeader from '../../components/PageHeader'
 import DocumentacionChecklist from '../../components/DocumentacionChecklist'
 import { getVehiculoDocumentacionTemplate } from '../../lib/documentacion'
@@ -240,6 +241,11 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
   const [docFiltro, setDocFiltro] = useState('')
   const [sort, setSort] = useState({ key: 'nombre', dir: 1 })
   const [reportOpen, setReportOpen] = useState(false)
+  const [dashboardHidden, setDashboardHidden] = usePersistedState(
+    'flotaGestion.dashboardOculto',
+    false,
+    { validate: v => typeof v === 'boolean' }
+  )
 
   useEffect(() => { if (Array.isArray(allowedSedeIds) && !allowedSedeIds.length) { setSedes([]); return }; getSedes(allowedSedeIds).then(setSedes) }, [allowedSedeIds])
 
@@ -354,8 +360,8 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
     setDocFiltro('')
   }
 
-  const FIELD_LBL = { display:'flex', flexDirection:'column', gap:6, color:'var(--text-dim)', fontSize:'0.72rem', minWidth:135 }
-  const FIELD_INP = { border:'1px solid var(--border, rgba(128,128,128,0.38))', borderRadius:5, background:'var(--surface2, var(--surface))', color:'var(--text)', padding:'8px 10px', minHeight:38, fontSize:'0.8rem', fontFamily:'inherit', outline:'none' }
+  const FIELD_LBL = { display:'flex', flexDirection:'column', gap:5, color:'var(--text-dim)', fontSize:'0.7rem', minWidth:135 }
+  const FIELD_INP = { border:'1px solid var(--border, rgba(128,128,128,0.38))', borderRadius:5, background:'var(--surface2, var(--surface))', color:'var(--text)', padding:'6px 10px', minHeight:36, fontSize:'0.79rem', fontFamily:'inherit', outline:'none' }
   const BTN_S = { background:'var(--surface)', border:'1px solid rgba(57,255,20,0.15)', color:'var(--text)', borderRadius:4, padding:'0.42rem 0.8rem', fontSize:'0.74rem', fontFamily:'inherit', cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6 }
 
   const kpis = [
@@ -410,139 +416,161 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
   ]
 
   return (
-    <div style={{ padding:'1.5rem 2rem', height:'100%', display:'flex', flexDirection:'column', overflowY:'auto' }}>
-      <PageHeader title="Gestión Flota" subtitle="Documentación, estado operativo y vencimientos por vehículo">
-        <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
-          <button onClick={load} disabled={loading} style={BTN_S}><RefreshCw size={13}/> Actualizar</button>
-          <button onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={BTN_S}><FileDown size={13}/> Informes PDF</button>
-          {canWrite && (
-            <button onClick={()=>setModal({})} className='btn-primary' style={{ display:'flex', alignItems:'center', gap:6 }}>
-              <Plus size={14}/> Nuevo Vehículo
+    <div style={{ padding:'0.85rem 1.6rem 1rem', height:'100%', minHeight:0, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+      {/* Encabezado y barra de filtros siempre fijos arriba */}
+      <div style={{ flexShrink:0 }}>
+        <PageHeader title="Gestión Flota" subtitle="Documentación, estado operativo y vencimientos por vehículo">
+          <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+            <button
+              type="button"
+              aria-expanded={!dashboardHidden}
+              onClick={() => setDashboardHidden(v => !v)}
+              style={{
+                ...BTN_S,
+                borderColor: dashboardHidden ? 'rgba(57,255,20,0.38)' : 'rgba(57,255,20,0.15)',
+                color: dashboardHidden ? 'var(--phosphor)' : 'var(--text)',
+              }}
+            >
+              {dashboardHidden ? <ChevronDown size={13}/> : <ChevronUp size={13}/>}
+              {dashboardHidden ? 'Mostrar dashboard' : 'Ocultar dashboard'}
+            </button>
+            <button type="button" onClick={load} disabled={loading} style={BTN_S}><RefreshCw size={13}/> Actualizar</button>
+            <button type="button" onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={BTN_S}><FileDown size={13}/> Informes PDF</button>
+            {canWrite && (
+              <button type="button" onClick={()=>setModal({})} className='btn-primary' style={{ display:'flex', alignItems:'center', gap:6 }}>
+                <Plus size={14}/> Nuevo Vehículo
+              </button>
+            )}
+          </div>
+        </PageHeader>
+
+        {/* Barra de filtros fija */}
+        <div style={{ display:'flex', flexWrap:'wrap', gap:10, alignItems:'flex-end', padding:'10px 14px', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, marginBottom:'0.65rem' }}>
+          <label style={FIELD_LBL}>
+            Sede
+            <select
+              aria-label="Sede de flota"
+              value={sedeId}
+              onChange={e => { setSedeId(e.target.value); setVehicleId('') }}
+              style={FIELD_INP}
+            >
+              <option value=''>Todas las sedes</option>
+              {siteOptions.map(([id, nombre]) => (
+                <option key={id} value={id}>{nombre}</option>
+              ))}
+            </select>
+          </label>
+
+          <label style={FIELD_LBL}>
+            Vehículo
+            <select
+              aria-label="Vehículo de flota"
+              value={vehicleId}
+              onChange={e => setVehicleId(e.target.value)}
+              style={FIELD_INP}
+            >
+              <option value=''>Todos los vehículos</option>
+              {[...vehiculosSede]
+                .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+                .map(v => (
+                  <option key={v.id} value={String(v.id)}>{v.nombre}</option>
+                ))}
+            </select>
+          </label>
+
+          <label style={{ ...FIELD_LBL, flex:1, minWidth:210 }}>
+            Buscar
+            <input
+              type="search"
+              aria-label="Buscar vehículo"
+              value={busqueda}
+              onChange={e => setBusqueda(e.target.value)}
+              placeholder="Vehículo, patente, marca o responsable…"
+              style={FIELD_INP}
+            />
+          </label>
+
+          <label style={FIELD_LBL}>
+            Estado operativo
+            <select
+              aria-label="Estado operativo de flota"
+              value={estadoFiltro}
+              onChange={e => setEstadoFiltro(e.target.value)}
+              style={FIELD_INP}
+            >
+              <option value=''>Todos los estados</option>
+              <option value='activos'>Solo activas (sin bajas)</option>
+              {stateOptions.map(s => (
+                <option key={s} value={s}>{ESTADO_LABEL[s] || s.replaceAll('_', ' ')}</option>
+              ))}
+            </select>
+          </label>
+
+          <label style={FIELD_LBL}>
+            Documentación
+            <select
+              aria-label="Documentación y vencimientos"
+              value={docFiltro}
+              onChange={e => setDocFiltro(e.target.value)}
+              style={FIELD_INP}
+            >
+              <option value=''>Toda la documentación</option>
+              <option value='alertas'>Vencida o vence en 30 días</option>
+              <option value='vencida'>Con doc. vencida</option>
+              <option value='proxima'>Vence en 30 días</option>
+              <option value='al_dia'>Al día (sin alertas)</option>
+            </select>
+          </label>
+
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="btn-ghost"
+              style={{ minHeight:36, display:'inline-flex', alignItems:'center', gap:6, fontSize:'0.75rem' }}
+            >
+              <X size={13}/> Limpiar filtros ({activeFilterCount})
             </button>
           )}
         </div>
-      </PageHeader>
 
-      {/* Barra de filtros unificada estilo Control de Flota */}
-      <div style={{ display:'flex', flexWrap:'wrap', gap:12, alignItems:'flex-end', padding:'14px 16px', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, marginBottom:'1rem' }}>
-        <label style={FIELD_LBL}>
-          Sede
-          <select
-            aria-label="Sede de flota"
-            value={sedeId}
-            onChange={e => { setSedeId(e.target.value); setVehicleId('') }}
-            style={FIELD_INP}
+        {/* Dashboard de tarjetas KPI (ocultable para priorizar el listado) */}
+        {!dashboardHidden && (
+          <div
+            role="region"
+            aria-label="Dashboard de flota"
+            style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(145px, 1fr))', gap:'0.55rem', marginBottom:'0.65rem' }}
           >
-            <option value=''>Todas las sedes</option>
-            {siteOptions.map(([id, nombre]) => (
-              <option key={id} value={id}>{nombre}</option>
+            {kpis.map(k => (
+              <button
+                key={k.label}
+                type="button"
+                aria-pressed={k.active}
+                onClick={k.onClick}
+                style={{
+                  textAlign:'left',
+                  background:'var(--surface)',
+                  borderTop:`3px solid ${k.color}`,
+                  borderRight: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+                  borderBottom: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+                  borderLeft: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
+                  borderRadius:8,
+                  padding:'0.65rem 0.9rem',
+                  cursor:'pointer',
+                }}
+              >
+                <p style={{ color:'var(--text-dim)', fontSize:'0.62rem', textTransform:'uppercase', letterSpacing:'0.06em', margin:'0 0 4px' }}>{k.label}</p>
+                <p style={{ color:k.color, fontWeight:800, fontSize:'1.45rem', lineHeight:1.1, margin:0 }}>{k.value}</p>
+                <small style={{ display:'block', color:'var(--text-dim)', fontSize:'0.65rem', marginTop:3 }}>{k.hint}</small>
+              </button>
             ))}
-          </select>
-        </label>
-
-        <label style={FIELD_LBL}>
-          Vehículo
-          <select
-            aria-label="Vehículo de flota"
-            value={vehicleId}
-            onChange={e => setVehicleId(e.target.value)}
-            style={FIELD_INP}
-          >
-            <option value=''>Todos los vehículos</option>
-            {[...vehiculosSede]
-              .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-              .map(v => (
-                <option key={v.id} value={String(v.id)}>{v.nombre}</option>
-              ))}
-          </select>
-        </label>
-
-        <label style={{ ...FIELD_LBL, flex:1, minWidth:210 }}>
-          Buscar
-          <input
-            type="search"
-            aria-label="Buscar vehículo"
-            value={busqueda}
-            onChange={e => setBusqueda(e.target.value)}
-            placeholder="Vehículo, patente, marca o responsable…"
-            style={FIELD_INP}
-          />
-        </label>
-
-        <label style={FIELD_LBL}>
-          Estado operativo
-          <select
-            aria-label="Estado operativo de flota"
-            value={estadoFiltro}
-            onChange={e => setEstadoFiltro(e.target.value)}
-            style={FIELD_INP}
-          >
-            <option value=''>Todos los estados</option>
-            <option value='activos'>Solo activas (sin bajas)</option>
-            {stateOptions.map(s => (
-              <option key={s} value={s}>{ESTADO_LABEL[s] || s.replaceAll('_', ' ')}</option>
-            ))}
-          </select>
-        </label>
-
-        <label style={FIELD_LBL}>
-          Documentación
-          <select
-            aria-label="Documentación y vencimientos"
-            value={docFiltro}
-            onChange={e => setDocFiltro(e.target.value)}
-            style={FIELD_INP}
-          >
-            <option value=''>Toda la documentación</option>
-            <option value='alertas'>Vencida o vence en 30 días</option>
-            <option value='vencida'>Con doc. vencida</option>
-            <option value='proxima'>Vence en 30 días</option>
-            <option value='al_dia'>Al día (sin alertas)</option>
-          </select>
-        </label>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="btn-ghost"
-            style={{ minHeight:38, display:'inline-flex', alignItems:'center', gap:6, fontSize:'0.75rem' }}
-          >
-            <X size={13}/> Limpiar filtros ({activeFilterCount})
-          </button>
+          </div>
         )}
       </div>
 
-      {/* KPIs clicables */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))', gap:'0.65rem', marginBottom:'1rem' }}>
-        {kpis.map(k => (
-          <button
-            key={k.label}
-            type="button"
-            aria-pressed={k.active}
-            onClick={k.onClick}
-            style={{
-              textAlign:'left',
-              background:'var(--surface)',
-              borderTop:`3px solid ${k.color}`,
-              borderRight: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
-              borderBottom: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
-              borderLeft: k.active ? `1px solid ${k.color}` : '1px solid var(--border, rgba(128,128,128,0.25))',
-              borderRadius:8,
-              padding:'0.8rem 1rem',
-              cursor:'pointer',
-            }}
-          >
-            <p style={{ color:'var(--text-dim)', fontSize:'0.64rem', textTransform:'uppercase', letterSpacing:'0.06em', margin:'0 0 6px' }}>{k.label}</p>
-            <p style={{ color:k.color, fontWeight:800, fontSize:'1.65rem', lineHeight:1.1, margin:0 }}>{k.value}</p>
-            <small style={{ display:'block', color:'var(--text-dim)', fontSize:'0.68rem', marginTop:5 }}>{k.hint}</small>
-          </button>
-        ))}
-      </div>
-
-      {/* Panel de tabla con ordenamiento */}
-      <div style={{ flex:1, minHeight:260, display:'flex', flexDirection:'column', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, padding:'1rem' }}>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:'0.75rem' }}>
+      {/* Panel de tabla con encabezado fijo y scroll exclusivo en el listado */}
+      <div style={{ flex:1, minHeight:0, display:'flex', flexDirection:'column', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, padding:'0.75rem 1rem' }}>
+        <div style={{ flexShrink:0, display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:'0.65rem' }}>
           <h3 style={{ margin:0, fontSize:'0.94rem', fontWeight:700, color:'var(--text)' }}>
             Estado y documentación por vehículo{' '}
             <small style={{ fontWeight:400, color:'var(--text-dim)', marginLeft:6 }}>
@@ -559,7 +587,7 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
           </button>
         </div>
 
-        <div style={{ flex:1, overflow:'auto', border:'1px solid var(--border, rgba(128,128,128,0.18))', borderRadius:6 }}>
+        <div style={{ flex:1, minHeight:0, overflow:'auto', border:'1px solid var(--border, rgba(128,128,128,0.18))', borderRadius:6 }}>
           {loading ? (
             <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}>
               <div style={{ width:28, height:28, borderRadius:'50%', border:'2px solid var(--phosphor)', borderTopColor:'transparent', animation:'spin 0.8s linear infinite' }} />
