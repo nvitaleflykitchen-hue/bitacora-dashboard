@@ -20,7 +20,16 @@ export default function CambiarContrasena() {
     setLoading(true)
     try {
       const {data,error:changeError}=await supabase.functions.invoke('cambiar-clave-obligatoria',{body:{password:nueva}})
-      if(changeError || !data?.success) throw new Error(data?.error || 'No se pudo completar el cambio. Reintentá o consultá a administración.')
+      if(changeError || !data?.success) {
+        let serverError = data?.error
+        if (!serverError && changeError?.context && typeof changeError.context.json === 'function') {
+          try {
+            const errBody = await changeError.context.json()
+            serverError = errBody?.error || errBody?.message
+          } catch { /* sin cuerpo JSON */ }
+        }
+        throw new Error(serverError || 'No se pudo completar el cambio. Reintentá o consultá a administración.')
+      }
 
       // Recargar para que auth.jsx actualice el perfil
       window.location.reload()

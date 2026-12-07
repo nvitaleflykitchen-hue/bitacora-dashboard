@@ -103,3 +103,12 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `src/components/CronogramaMensual.jsx`: eliminación del escape innecesario `\/` en `</script>` dentro de la plantilla HTML de impresión.
 - Pruebas: `npm run lint` (`0` errores, bajó de `8` a `5` advertencias — las 5 restantes son `react-hooks/exhaustive-deps` en otros archivos) y `npm run build` (`4014` módulos en `14.46 s`).
 - DB/deploy: 100% frontend/lint (sin SQL ni variables); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+
+## 2026-12-07 — Antigravity muestra el error real en `CambiarContrasena.jsx`
+- Objetivo: evitar que `CambiarContrasena.jsx` oculte el mensaje real devuelto por la Edge Function `cambiar-clave-obligatoria` detrás del fallback genérico `"No se pudo completar el cambio. Reintentá o consultá a administración."`.
+- Rama y base: `antigravity/fix-cambiar-contrasena-error` sobre `origin/main` (`253008c`).
+- Cambios:
+  - `src/components/CambiarContrasena.jsx`: extrae `error` / `message` desde `changeError.context.json()` cuando `supabase.functions.invoke` devuelve un error HTTP.
+  - `src/components/CambiarContrasena.test.jsx`: prueba unitaria que verifica que el mensaje del servidor se renderiza en pantalla ante un HTTP 400.
+- Pruebas: ESLint (`0` errores), Vitest (`CambiarContrasena.test.jsx` y `passwordChangeServer.test.js`: `6/6` aprobados) y `npm run build` (`4014` módulos).
+- DB/deploy: 100% frontend (sin cambios SQL ni de Edge Functions); pendiente de autorización expresa de Nicolás para publicar en `main`.
