@@ -1,5 +1,12 @@
 # KNOWN_ISSUES — bitacora-dashboard
 
+## Cambio obligatorio: Auth actualizado y perfil bloqueado (2026-12-07)
+
+- **Severidad:** alta; el usuario cambia su contraseña en Auth pero mantiene el bloqueo de acceso.
+- **Verificación:** consultas de solo lectura en producción y correlación de logs: PostgreSQL `42501 permission denied for table perfiles` seguido de HTTP 409. `service_role` tiene SELECT/USAGE/BYPASSRLS, pero carece de UPDATE sobre las dos columnas. El trigger de protección ya contempla esos campos para ese rol; no hay trigger de UPDATE de Auth que cambie la versión del perfil. No se reprodujeron escrituras en producción.
+- **Corrección propuesta, pendiente de aprobación:** migración `20261207135727_password_change_profile_column_grants.sql`, limitada a `must_change_password` y `updated_at`. Mantener CAS exacto por versión, validar activo al completar y distinguir errores de DB (503) de cero filas (409), con diagnóstico sin datos personales. El destrabe individual se revisa fuera del repositorio.
+- **Límite:** Auth y Postgres no comparten transacción; una falla posterior a Auth conserva la obligación. No eliminar el CAS ni reintentar con una versión nueva automáticamente.
+
 ## Checklist aeroportuario: timeout local de prueba (2026-12-04)
 
 - **Severidad:** baja para producto, bloquea el check local estándar.

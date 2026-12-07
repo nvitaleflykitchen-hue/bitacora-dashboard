@@ -1,7 +1,7 @@
 const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Content-Type':'application/json','Cache-Control':'no-store'}
 const reply = (data, status=200) => new Response(JSON.stringify(data), {status,headers})
 
-export function createPasswordChangeHandler({admin, url, anonKey, fetchImpl=fetch}) {
+export function createPasswordChangeHandler({admin, url, anonKey, fetchImpl=fetch, logger=console}) {
   return async req => {
     if (req.method === 'OPTIONS') return new Response('ok',{headers})
     if (req.method !== 'POST') return reply({error:'Método no permitido'},405)
@@ -27,10 +27,25 @@ export function createPasswordChangeHandler({admin, url, anonKey, fetchImpl=fetc
       })
       if (!changed.ok) return reply({error:'No se pudo cambiar la clave. Elegí una diferente y verificá los requisitos.'},400)
       // A concurrent administrative reset changes updated_at; do not clear its requirement.
-      let update=profiles.update({must_change_password:false,updated_at:new Date().toISOString()}).eq('id',auth.user.id).eq('must_change_password',true)
+      let update=profiles.update({must_change_password:false,updated_at:new Date().toISOString()}).eq('id',auth.user.id).eq('activo',true).eq('must_change_password',true)
       update=profile.updated_at ? update.eq('updated_at',profile.updated_at) : update.is('updated_at',null)
-      const completed=await update.select('id').maybeSingle()
-      if (completed.error || !completed.data) return reply({error:'La contraseña cambió, pero no se confirmó la habilitación. Reintentá o consultá a administración.'},409)
+      let completed
+      try {
+        completed=await update.select('id').maybeSingle()
+      } catch {
+        // Never log the request, password, JWT or raw database error.
+        logger.error('password_change_completion_failed',{reason:'transport_error'})
+        return reply({error:'La contraseña cambió, pero no se pudo habilitar la cuenta. Consultá a administración.',code:'PROFILE_UPDATE_FAILED'},503)
+      }
+      if (completed.error) {
+        const code=completed.error.code
+        logger.error('password_change_completion_failed',{reason:'database_error',code:typeof code==='string' && /^[A-Z0-9]{5}$/.test(code) ? code : 'UNKNOWN'})
+        return reply({error:'La contraseña cambió, pero no se pudo habilitar la cuenta. Consultá a administración.',code:'PROFILE_UPDATE_FAILED'},503)
+      }
+      if (!completed.data) {
+        logger.warn('password_change_completion_failed',{reason:'profile_version_conflict'})
+        return reply({error:'La contraseña cambió, pero el perfil fue modificado durante el proceso. Consultá a administración.',code:'PROFILE_VERSION_CONFLICT'},409)
+      }
       return reply({success:true})
     } catch {
       return reply({error:'No se pudo completar el cambio. Reintentá.'},503)

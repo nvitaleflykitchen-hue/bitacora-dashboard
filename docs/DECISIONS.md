@@ -123,3 +123,7 @@ No existe historial de commits ni changelog versionado, por lo que las decisione
   1. Se incorpora `operativo_condicionado` (**Operativo condicionado**) en `mantenimiento.activos`: aplica a todo vehículo activo en sede que registra tickets o hallazgos abiertos pendientes de resolución sin haber ingresado físicamente a un proveedor.
   2. `en_reparacion` (**En reparación**) queda reservado exclusivamente para unidades cuyo ingreso físico a un proveedor (`mantenimiento.proveedores`) ha sido registrado con proveedor, fecha y motivo auditados (desde la ficha operativa del vehículo o al pasar un ticket con proveedor a *En Progreso*).
   3. Volver a `operativo` pleno sigue exigiendo cero tickets abiertos, ticket resuelto y evidencia HTTPS verificable.
+
+## 2026-12-07 — Finalización del cambio obligatorio
+
+Permitir a service_role UPDATE únicamente de must_change_password y updated_at mediante migración revisada; BYPASSRLS no sustituye los privilegios de columna. Conservar el trigger de protección y la comparación optimista por versión. Un fallo de DB tras Auth es un error de servicio (503), no un conflicto de concurrencia (409). No habilitar automáticamente ante errores ni actualizar usando una versión releída; el destrabe manual requiere verificar el caso y autorización. Migración y publicación pendientes de aprobación expresa.
