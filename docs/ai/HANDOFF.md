@@ -59,4 +59,11 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Rama y base: `antigravity/flota-dashboard-replegable`, desde `origin/main` (`95a63e8`).
 - Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
 - Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados) y `npm run build`.
+- DB/deploy: 100% frontend (sin cambios SQL); publicado en `aec20a7` y verificado `READY` en Vercel (`dpl_6zbzr2syyk3neV8oFa1XTEPx25jq`).
+
+## 2026-12-06 — Antigravity agrega «Replegar todo» y modo «Pantalla completa» comparativo en Flota
+- Objetivo: dar tanto **Replegar todo** (que colapsa encabezado, subtítulos, pestañas secundarias y tarjetas KPI en una única barra compacta de filtros de 1 renglón dentro de la pestaña, persistido en `localStorage`) como **Pantalla completa** (`100vw × 100vh`, `z-index: 45` por debajo de modales/drawers, salida con botón o tecla `Escape`) en `Flota > Vehículos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), junto con filas ultracompactas de 1 línea para visualizar entre 14 y 25 vehículos simultáneamente.
+- Rama y base: `antigravity/flota-dashboard-replegable`, sobre `origin/main` (`aec20a7`).
+- Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
+- Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados, incluyendo entrada/salida de Pantalla completa con botón y `Escape`) y `npm run build`.
 - DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.

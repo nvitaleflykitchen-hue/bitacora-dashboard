@@ -180,7 +180,7 @@
 }
 .fcc-table-scroll {
   overflow: auto;
-  max-height: 65vh;
+  max-height: calc(100vh - 210px);
   border: 1px solid var(--border, #80808030);
   border-radius: 6px;
 }
@@ -192,9 +192,10 @@
 }
 .fcc th,
 .fcc td {
-  padding: 12px 10px;
+  padding: 6px 9px;
   border-bottom: 1px solid var(--border, #80808030);
   font-size: 0.75rem;
+  line-height: 1.25;
   vertical-align: middle;
 }
 .fcc thead th {
@@ -229,8 +230,16 @@
 .fcc-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+.fcc td .fcc-actions {
+  flex-wrap: nowrap;
+}
+.fcc td .fcc-actions button {
+  padding: 3px 8px;
+  font-size: 0.67rem;
+  line-height: 1.2;
 }
 .fcc-actions button {
   white-space: nowrap;
@@ -435,53 +444,122 @@
   font-size: 0.8rem;
   cursor: pointer;
 }
+.fcc.fcc-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--abyss);
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fcc.fcc-compact {
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fcc-fs-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  margin-bottom: 7px;
+  background: var(--surface);
+  border: 1px solid rgba(57, 255, 20, 0.24);
+  border-radius: 7px;
+}
+.fcc-fs-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-right: 4px;
+}
+.fcc-fs-title small {
+  display: inline;
+  color: var(--phosphor);
+  font-family: monospace;
+}
+.fcc-mini-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+}
+.fcc-mini-tabs button {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+}
+.fcc-mini-tabs button[aria-selected="true"] {
+  color: var(--phosphor);
+  border-color: rgba(57, 255, 20, 0.45);
+  background: rgba(57, 255, 20, 0.08);
+}
+.fcc-fs-bar select,
+.fcc-fs-bar input {
+  padding: 3px 8px;
+  min-height: 30px;
+  font-size: 0.75rem;
+}
+.fcc-fs-bar select {
+  max-width: 170px;
+}
+.fcc-fs-bar .fcc-search {
+  min-width: 155px;
+}
+.fcc-fs-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.fcc-fs-actions button {
+  padding: 4px 8px;
+  min-height: 30px;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.fcc.fcc-fullscreen #fcc-panel-daily,
+.fcc.fcc-compact #fcc-panel-daily {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fcc.fcc-fullscreen .fcc-daily-list-panel,
+.fcc.fcc-compact .fcc-daily-list-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.fcc.fcc-fullscreen .fcc-table-scroll,
+.fcc.fcc-compact .fcc-table-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  background: var(--surface);
+}
 @media (min-width: 701px) {
-  .fcc.fcc-daily-fixed {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 16px 24px;
-  }
-  .fcc.fcc-daily-fixed .fcc-top-fixed,
-  .fcc.fcc-daily-fixed .fcc-dashboard-summary,
-  .fcc.fcc-daily-fixed .fcc-daily-list-panel > .fcc-section-header {
-    flex-shrink: 0;
-  }
-  .fcc.fcc-daily-fixed .fcc-tabs {
-    margin: 10px 0 12px;
-  }
-  .fcc.fcc-daily-fixed .fcc-filters {
-    padding: 11px 14px;
-    margin-bottom: 12px;
-  }
-  .fcc.fcc-daily-fixed .fcc-kpis {
-    margin: 8px 0;
-  }
-  .fcc.fcc-daily-fixed .fcc-kpi {
-    padding: 11px 14px;
-  }
-  .fcc.fcc-daily-fixed .fcc-kpi strong {
-    font-size: 1.55rem;
-  }
-  .fcc.fcc-daily-fixed #fcc-panel-daily {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .fcc.fcc-daily-fixed .fcc-daily-list-panel {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    margin-top: 10px;
-    padding: 14px 16px;
-  }
-  .fcc.fcc-daily-fixed .fcc-daily-list-panel .fcc-table-scroll {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
+  .fcc:not(.fcc-fullscreen):not(.fcc-compact) .fcc-filters {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 10px 14px;
+    margin-bottom: 14px;
   }
 }
 @media (max-width: 1100px) {

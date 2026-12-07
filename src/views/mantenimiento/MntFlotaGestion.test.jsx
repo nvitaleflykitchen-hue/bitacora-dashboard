@@ -64,19 +64,27 @@ it('filtra por sede (incluida sin sede), estado, documentación, búsqueda sin t
   expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
   expect(within(table).queryByText('Berlingo - AA341AD')).not.toBeInTheDocument()
 
-  // Ocultar dashboard esconde solo las tarjetas KPI y mantiene fijos el encabezado, los filtros y el listado
+  // Replegar todo colapsa encabezado y KPIs en una sola barra compacta conservando todos los filtros y el listado
   expect(screen.getByRole('region', { name: 'Dashboard de flota' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /Ocultar dashboard/i }))
+  fireEvent.click(screen.getAllByRole('button', { name: /Replegar todo/i })[0])
   expect(screen.queryByRole('region', { name: 'Dashboard de flota' })).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'Gestión Flota' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Gestión Flota' })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Sede de flota')).toBeInTheDocument()
   expect(screen.getByLabelText('Vehículo de flota')).toBeInTheDocument()
   expect(screen.getByLabelText('Buscar vehículo')).toBeInTheDocument()
   expect(screen.getByLabelText('Estado operativo de flota')).toBeInTheDocument()
   expect(screen.getByLabelText('Documentación y vencimientos')).toBeInTheDocument()
-  expect(within(table).getByText('DOBLO - AC065RF')).toBeInTheDocument()
+  expect(within(screen.getByRole('table')).getByText('DOBLO - AC065RF')).toBeInTheDocument()
 
-  // Mostrar dashboard vuelve a desplegar las tarjetas KPI
-  fireEvent.click(screen.getByRole('button', { name: /Mostrar dashboard/i }))
+  // Desplegar todo restaura encabezado y tarjetas KPI
+  fireEvent.click(screen.getByRole('button', { name: /Desplegar todo/i }))
   expect(screen.getByRole('region', { name: 'Dashboard de flota' })).toBeInTheDocument()
+
+  // Modo Pantalla completa para comparar vehículos a pantalla entera y salir con Escape
+  fireEvent.click(screen.getAllByRole('button', { name: /^Pantalla completa$/i })[0])
+  expect(screen.getByText('Comparativa · Gestión Flota')).toBeInTheDocument()
+  expect(screen.getByLabelText('Sede de flota')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Salir de pantalla completa/i })).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByText('Comparativa · Gestión Flota')).not.toBeInTheDocument()
 })

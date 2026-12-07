@@ -111,20 +111,32 @@ it("cuenta unidades únicas, conserva fecha actual y separa el período históri
     screen.queryByRole("option", { name: "Unidad Córdoba" }),
   ).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: /Ocultar dashboard/i }));
+  fireEvent.click(screen.getAllByRole("button", { name: /Replegar todo/i })[0]);
   expect(
     screen.queryByRole("heading", { name: /Situación actual/ }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole("heading", { name: "Control de flota" }),
-  ).toBeInTheDocument();
+    screen.queryByRole("heading", { name: "Control de flota" }),
+  ).not.toBeInTheDocument();
   expect(screen.getByLabelText("Sede del tablero")).toBeInTheDocument();
   expect(screen.getByRole("table")).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: /Mostrar dashboard/i }));
+  fireEvent.click(screen.getByRole("button", { name: /Desplegar todo/i }));
   expect(
     screen.getByRole("heading", { name: /Situación actual/ }),
   ).toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getAllByRole("button", { name: /^Pantalla completa$/i })[0],
+  );
+  expect(screen.getByText("Comparativa · Control de flota")).toBeInTheDocument();
+  expect(screen.getByLabelText("Sede del tablero")).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: /Salir de pantalla completa/i }),
+  );
+  expect(
+    screen.queryByText("Comparativa · Control de flota"),
+  ).not.toBeInTheDocument();
 });
 it("prioriza críticos, busca patente y abre el detalle con respuestas reales", async () => {
   const start = vi.fn();

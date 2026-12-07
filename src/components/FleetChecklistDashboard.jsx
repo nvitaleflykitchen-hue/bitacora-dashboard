@@ -10,6 +10,8 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  Maximize2,
+  Minimize2,
   RefreshCw,
   Plus,
   X,
@@ -427,6 +429,7 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
     [sort, setSort] = useState({ key: "priority", dir: -1 }),
     [detail, setDetail] = useState(null),
     [historyPage, setHistoryPage] = useState(1),
+    [fullscreen, setFullscreen] = useState(false),
     [dashboardHidden, setDashboardHidden] = usePersistedState(
       "flotaChecklist.dashboardOculto",
       false,
@@ -499,6 +502,14 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
   useEffect(() => {
     setHistoryPage(1);
   }, [site, vehicle, search, state, compliance, from, to]);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !detail) setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen, detail]);
   const safe = data.scope === scope,
     vehicles = safe ? data.vehicles : EMPTY,
     checks = safe ? data.checks : EMPTY,
@@ -579,133 +590,305 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
       </button>
     </div>
   );
+  const activeFilterCount = [
+    site,
+    vehicle,
+    search.trim(),
+    state,
+    tab === "daily" ? compliance : "",
+  ].filter(Boolean).length;
+  const clearFilters = () => {
+    setSite("");
+    setVehicle("");
+    setSearch("");
+    setState("");
+    setCompliance("");
+  };
+  const isFullscreen = fullscreen && tab === "daily";
+  const isCompact = isFullscreen || (dashboardHidden && tab === "daily");
   return (
     <section
-      className={`fcc${tab === "daily" ? " fcc-daily-fixed" : ""}`}
+      className={`fcc${isFullscreen ? " fcc-fullscreen" : isCompact ? " fcc-compact" : ""}`}
       aria-label="Tablero de checklists de flota"
     >
-      <div className="fcc-top-fixed">
-        <PageHeader
-          title="Control de flota"
-          subtitle="Control vehicular multisede · Flota general y gran porte"
-          icon={Car}
-        >
-          {tab === "daily" && (
+      {isCompact ? (
+        <div className="fcc-fs-bar">
+          {isFullscreen ? (
+            <div className="fcc-fs-title">
+              <strong>Comparativa · Control de flota</strong>
+              <small>{visible.length} unid.</small>
+            </div>
+          ) : (
+            <div
+              className="fcc-mini-tabs"
+              role="tablist"
+              aria-label="Vistas de checklist"
+            >
+              {[
+                ["daily", `Control (${visible.length})`],
+                ["history", "Historial"],
+                ["metrics", "Indicadores"],
+              ].map(([id, label]) => (
+                <button
+                  role="tab"
+                  id={`fcc-tab-${id}`}
+                  aria-controls={`fcc-panel-${id}`}
+                  aria-selected={tab === id}
+                  key={id}
+                  onClick={() => setTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <select
+            aria-label="Sede del tablero"
+            value={site}
+            onChange={(e) => {
+              setSite(e.target.value);
+              setVehicle("");
+            }}
+          >
+            <option value="">Todas las sedes</option>
+            {sites.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Vehículo del tablero"
+            value={vehicle}
+            onChange={(e) => setVehicle(e.target.value)}
+          >
+            <option value="">Todos los vehículos</option>
+            {vehicles
+              .filter((v) => !site || String(v.sede_id ?? "none") === site)
+              .map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.nombre}
+                </option>
+              ))}
+          </select>
+          <input
+            type="search"
+            className="fcc-search"
+            placeholder="Vehículo o patente…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            aria-label="Estado operativo"
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+          >
+            <option value="">Todos los estados</option>
+            {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
+              .sort()
+              .map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
+              ))}
+          </select>
+          <select
+            aria-label="Cumplimiento hoy"
+            value={compliance}
+            onChange={(e) => setCompliance(e.target.value)}
+          >
+            <option value="">Cumplimiento: Todos</option>
+            <option value="pending">Pendientes hoy</option>
+            <option value="done">Controlados hoy</option>
+          </select>
+          {activeFilterCount > 0 && (
+            <button type="button" className="btn-ghost" onClick={clearFilters}>
+              <X size={12} /> Limpiar ({activeFilterCount})
+            </button>
+          )}
+          <div className="fcc-fs-actions">
             <button
               type="button"
               className="btn-ghost"
-              aria-expanded={!dashboardHidden}
-              onClick={() => setDashboardHidden((v) => !v)}
-              style={
-                dashboardHidden ? { color: "var(--phosphor)" } : undefined
-              }
+              onClick={() => setSort({ key: "priority", dir: -1 })}
             >
-              {dashboardHidden ? (
-                <ChevronDown size={15} />
-              ) : (
-                <ChevronUp size={15} />
-              )}
-              {dashboardHidden ? "Mostrar dashboard" : "Ocultar dashboard"}
+              Alertas
             </button>
-          )}
-          <button className="btn-secondary" onClick={load} disabled={busy}>
-            <RefreshCw size={15} /> Actualizar tablero
-          </button>
-          <button className="btn-primary" onClick={() => onStart(vehicle)}>
-            <Plus size={16} /> Nuevo checklist
-          </button>
-        </PageHeader>
-        <div className="fcc-tabs" role="tablist" aria-label="Vistas de checklist">
-          {[
-            ["daily", "Control diario"],
-            ["history", "Historial"],
-            ["metrics", "Indicadores"],
-          ].map(([id, label]) => (
             <button
-              role="tab"
-              id={`fcc-tab-${id}`}
-              aria-controls={`fcc-panel-${id}`}
-              aria-selected={tab === id}
-              key={id}
-              onClick={() => setTab(id)}
+              type="button"
+              className="btn-ghost"
+              onClick={() => onStart(vehicle)}
             >
-              {label}
+              <Plus size={13} /> Checklist
             </button>
-          ))}
-        </div>
-        <div className="fcc-filters">
-          <label>
-            Sede
-            <select
-              aria-label="Sede del tablero"
-              value={site}
-              onChange={(e) => {
-                setSite(e.target.value);
-                setVehicle("");
-              }}
-            >
-              <option value="">Todas las sedes</option>
-              {sites.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Vehículo
-            <select
-              aria-label="Vehículo del tablero"
-              value={vehicle}
-              onChange={(e) => setVehicle(e.target.value)}
-            >
-              <option value="">Todos los vehículos</option>
-              {vehicles
-                .filter((v) => !site || String(v.sede_id ?? "none") === site)
-                .map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.nombre}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="fcc-search">
-            Buscar
-            <input
-              type="search"
-              placeholder="Vehículo o patente…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <label>
-            Estado operativo
-            <select value={state} onChange={(e) => setState(e.target.value)}>
-              <option value="">Todos los estados</option>
-              {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
-                .sort()
-                .map((s) => (
-                  <option key={s} value={s}>
-                    {statusLabel(s)}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {tab === "daily" && (
-            <label>
-              Cumplimiento hoy
-              <select
-                value={compliance}
-                onChange={(e) => setCompliance(e.target.value)}
+            <button className="btn-secondary" onClick={load} disabled={busy} title="Actualizar tablero">
+              <RefreshCw size={13} />
+            </button>
+            {isFullscreen ? (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setFullscreen(false)}
               >
-                <option value="">Todos</option>
-                <option value="pending">Pendientes</option>
-                <option value="done">Controlados</option>
+                <Minimize2 size={14} /> Salir de pantalla completa
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setFullscreen(true)}
+                >
+                  <Maximize2 size={13} /> Pantalla completa
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-expanded={false}
+                  onClick={() => setDashboardHidden(false)}
+                  style={{ color: "var(--phosphor)", borderColor: "rgba(57,255,20,0.35)" }}
+                >
+                  <ChevronDown size={13} /> Desplegar todo
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="fcc-top-fixed">
+          <PageHeader
+            title="Control de flota"
+            subtitle="Control vehicular multisede · Flota general y gran porte"
+            icon={Car}
+          >
+            {tab === "daily" && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setFullscreen(true)}
+              >
+                <Maximize2 size={15} /> Pantalla completa
+              </button>
+            )}
+            {tab === "daily" && (
+              <button
+                type="button"
+                className="btn-ghost"
+                aria-expanded={true}
+                onClick={() => setDashboardHidden(true)}
+              >
+                <ChevronUp size={15} /> Replegar todo
+              </button>
+            )}
+            <button className="btn-secondary" onClick={load} disabled={busy}>
+              <RefreshCw size={15} /> Actualizar tablero
+            </button>
+            <button className="btn-primary" onClick={() => onStart(vehicle)}>
+              <Plus size={16} /> Nuevo checklist
+            </button>
+          </PageHeader>
+          <div className="fcc-tabs" role="tablist" aria-label="Vistas de checklist">
+            {[
+              ["daily", "Control diario"],
+              ["history", "Historial"],
+              ["metrics", "Indicadores"],
+            ].map(([id, label]) => (
+              <button
+                role="tab"
+                id={`fcc-tab-${id}`}
+                aria-controls={`fcc-panel-${id}`}
+                aria-selected={tab === id}
+                key={id}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="fcc-filters">
+            <label>
+              Sede
+              <select
+                aria-label="Sede del tablero"
+                value={site}
+                onChange={(e) => {
+                  setSite(e.target.value);
+                  setVehicle("");
+                }}
+              >
+                <option value="">Todas las sedes</option>
+                {sites.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </label>
-          )}
+            <label>
+              Vehículo
+              <select
+                aria-label="Vehículo del tablero"
+                value={vehicle}
+                onChange={(e) => setVehicle(e.target.value)}
+              >
+                <option value="">Todos los vehículos</option>
+                {vehicles
+                  .filter((v) => !site || String(v.sede_id ?? "none") === site)
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.nombre}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="fcc-search">
+              Buscar
+              <input
+                type="search"
+                placeholder="Vehículo o patente…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            <label>
+              Estado operativo
+              <select value={state} onChange={(e) => setState(e.target.value)}>
+                <option value="">Todos los estados</option>
+                {[...new Set(allRows.map((r) => r.estado).filter(Boolean))]
+                  .sort()
+                  .map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel(s)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {tab === "daily" && (
+              <label>
+                Cumplimiento hoy
+                <select
+                  value={compliance}
+                  onChange={(e) => setCompliance(e.target.value)}
+                >
+                  <option value="">Todos</option>
+                  <option value="pending">Pendientes</option>
+                  <option value="done">Controlados</option>
+                </select>
+              </label>
+            )}
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={clearFilters}
+                style={{ minHeight: 38 }}
+              >
+                <X size={13} /> Limpiar ({activeFilterCount})
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {error ? (
         <p role="alert" className="fcc-error">
           No se pudo completar el tablero: {error}. Usá Actualizar tablero para
@@ -723,7 +906,7 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
         >
           {tab === "daily" ? (
             <>
-              {!dashboardHidden && (
+              {!isCompact && (
                 <div className="fcc-dashboard-summary">
                   <div className="fcc-section-header">
                     <h2>
@@ -784,19 +967,49 @@ export default function FleetChecklistDashboard({ onStart, onOpenVehicle }) {
               )}
               <section
                 className="fcc-panel fcc-daily-list-panel"
-                style={dashboardHidden ? { marginTop: 0 } : undefined}
+                style={isCompact ? { marginTop: 0 } : undefined}
               >
-                <div className="fcc-section-header">
-                  <h3>
-                    Estado por vehículo <small>{visible.length} unidades</small>
-                  </h3>
-                  <button
-                    className="btn-ghost"
-                    onClick={() => setSort({ key: "priority", dir: -1 })}
-                  >
-                    Priorizar alertas
-                  </button>
-                </div>
+                {!isCompact && (
+                  <div className="fcc-section-header">
+                    <h3>
+                      Estado por vehículo <small>{visible.length} unidades</small>
+                    </h3>
+                    <div className="fcc-actions">
+                      <button
+                        className="btn-ghost"
+                        onClick={() => setSort({ key: "priority", dir: -1 })}
+                      >
+                        Priorizar alertas
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => setDashboardHidden(true)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <ChevronUp size={13} /> Replegar todo
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => setFullscreen(true)}
+                        style={{
+                          color: "var(--phosphor)",
+                          borderColor: "rgba(57,255,20,0.35)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <Maximize2 size={13} /> Pantalla completa
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="fcc-table-scroll fcc-desktop">
                   <table>
                     <thead>

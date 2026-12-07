@@ -7,7 +7,7 @@ import { fmtFecha } from '../../lib/dateUtils'
 import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { getActivos, getProveedores, getSedes } from '../../lib/queries'
-import { ArrowUpDown, ChevronDown, ChevronUp, Plus, RefreshCw, FileDown, X } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, ChevronUp, Maximize2, Minimize2, Plus, RefreshCw, FileDown, X } from 'lucide-react'
 import usePersistedState from '../../hooks/usePersistedState'
 import PageHeader from '../../components/PageHeader'
 import DocumentacionChecklist from '../../components/DocumentacionChecklist'
@@ -241,11 +241,21 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
   const [docFiltro, setDocFiltro] = useState('')
   const [sort, setSort] = useState({ key: 'nombre', dir: 1 })
   const [reportOpen, setReportOpen] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
   const [dashboardHidden, setDashboardHidden] = usePersistedState(
     'flotaGestion.dashboardOculto',
     false,
     { validate: v => typeof v === 'boolean' }
   )
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const onKey = e => {
+      if (e.key === 'Escape' && modal === null && !reportOpen) setFullscreen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [fullscreen, modal, reportOpen])
 
   useEffect(() => { if (Array.isArray(allowedSedeIds) && !allowedSedeIds.length) { setSedes([]); return }; getSedes(allowedSedeIds).then(setSedes) }, [allowedSedeIds])
 
@@ -415,59 +425,158 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
     },
   ]
 
-  return (
-    <div style={{ padding:'0.85rem 1.6rem 1rem', height:'100%', minHeight:0, display:'flex', flexDirection:'column', overflow:'hidden' }}>
-      {/* Encabezado y barra de filtros siempre fijos arriba */}
-      <div style={{ flexShrink:0 }}>
-        <PageHeader title="Gestión Flota" subtitle="Documentación, estado operativo y vencimientos por vehículo">
-          <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
-            <button
-              type="button"
-              aria-expanded={!dashboardHidden}
-              onClick={() => setDashboardHidden(v => !v)}
-              style={{
-                ...BTN_S,
-                borderColor: dashboardHidden ? 'rgba(57,255,20,0.38)' : 'rgba(57,255,20,0.15)',
-                color: dashboardHidden ? 'var(--phosphor)' : 'var(--text)',
-              }}
-            >
-              {dashboardHidden ? <ChevronDown size={13}/> : <ChevronUp size={13}/>}
-              {dashboardHidden ? 'Mostrar dashboard' : 'Ocultar dashboard'}
-            </button>
-            <button type="button" onClick={load} disabled={loading} style={BTN_S}><RefreshCw size={13}/> Actualizar</button>
-            <button type="button" onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={BTN_S}><FileDown size={13}/> Informes PDF</button>
-            {canWrite && (
-              <button type="button" onClick={()=>setModal({})} className='btn-primary' style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <Plus size={14}/> Nuevo Vehículo
-              </button>
-            )}
-          </div>
-        </PageHeader>
+  const FS_INP = { ...FIELD_INP, padding:'3px 8px', minHeight:30, fontSize:'0.75rem' }
+  const isCompact = fullscreen || dashboardHidden
+  const countLabel = sorted.length === vehiculosSede.length
+    ? `${sorted.length} unid.`
+    : `${sorted.length}/${vehiculosSede.length} unid.`
 
-        {/* Barra de filtros fija */}
-        <div style={{ display:'flex', flexWrap:'wrap', gap:10, alignItems:'flex-end', padding:'10px 14px', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, marginBottom:'0.65rem' }}>
-          <label style={FIELD_LBL}>
-            Sede
+  const tableContent = (
+    <div style={{ flex: isCompact ? 1 : undefined, minHeight: isCompact ? 0 : undefined, maxHeight: isCompact ? 'none' : 'calc(100vh - 200px)', overflow:'auto', border:'1px solid var(--border, rgba(128,128,128,0.18))', borderRadius:6, background:'var(--surface)' }}>
+      {loading ? (
+        <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}>
+          <div style={{ width:28, height:28, borderRadius:'50%', border:'2px solid var(--phosphor)', borderTopColor:'transparent', animation:'spin 0.8s linear infinite' }} />
+        </div>
+      ) : sorted.length === 0 ? (
+        <p style={{ padding:'2rem', color:'var(--text-dim)', textAlign:'center' }}>
+          No hay vehículos para los filtros seleccionados.
+        </p>
+      ) : (
+        <table className="table-dark" style={{ width:'100%', borderCollapse:'separate', borderSpacing:0, fontSize:'0.78rem' }}>
+          <thead>
+            <tr>
+              {[
+                ['nombre', 'Vehículo'],
+                ['sede', 'Sede'],
+                ['responsable', 'Responsable'],
+                ['vencimiento_seguro', 'Seguro'],
+                ['vencimiento_vtv', 'VTV'],
+                ['vencimiento_senasa', 'SENASA'],
+                ['vencimiento_rmtsa', 'RMTSA'],
+                ['estado', 'Estado operativo'],
+              ].map(([key, label]) => (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
+                  style={{ position:'sticky', top:0, zIndex:2, background:'var(--surface2, var(--surface))', padding:'0.45rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.22))', color:'var(--text-dim)', fontSize:'0.66rem', fontWeight:600, textAlign:'left', whiteSpace:'nowrap' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => sortBy(key)}
+                    style={{ display:'inline-flex', alignItems:'center', gap:5, background:'none', border:'none', color:'inherit', font:'inherit', cursor:'pointer', padding:0 }}
+                  >
+                    {label}
+                    <ArrowUpDown size={11} />
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((v,i) => {
+              const notes = parseVehicleStateNotes(v.estado_notas)
+              const hasAlert = conVencido(v) || v.estado === 'en_reparacion'
+              const badgeColor = v.estado === 'operativo_condicionado' ? '#FACC15' : (ESTADO_COLOR[v.estado] || '#888')
+              const dom = vehicleIdentity(v).dominio || v.dominio || ''
+              const showDom = dom && !normSearch(v.nombre).replace(/[^a-z0-9]/g, '').includes(normSearch(dom).replace(/[^a-z0-9]/g, ''))
+              const extraMeta = [showDom ? dom : '', [v.marca, v.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
+              return (
+                <tr
+                  key={v.id}
+                  onClick={()=>setModal(v)}
+                  style={{
+                    borderBottom: i < sorted.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                    cursor:'pointer',
+                    boxShadow: hasAlert ? 'inset 3px 0 #d64e5b' : 'none',
+                    background: hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent',
+                  }}
+                  onMouseEnter={e=>e.currentTarget.style.background='var(--surface2, rgba(255,255,255,0.04))'}
+                  onMouseLeave={e=>e.currentTarget.style.background=hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent'}
+                >
+                  <td style={{ padding:'0.36rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))' }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', lineHeight:1.25 }}>
+                      <span style={{ color:'var(--text)', fontWeight:600 }}>{v.nombre}</span>
+                      <ActivoConcesionBadge activo={v}/>
+                      {extraMeta && <span style={{ color:'var(--text-dim)', fontSize:'0.66rem' }}>· {extraMeta}</span>}
+                    </div>
+                  </td>
+                  <td style={{ padding:'0.36rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)', lineHeight:1.25 }}>{v.sede_nombre||'Sin sede'}</td>
+                  <td style={{ padding:'0.36rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)', lineHeight:1.25 }}>{v.responsable||'—'}</td>
+                  {DOCS.map(d => (
+                    <td key={d.key} style={{ padding:'0.36rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:docColor(v[d.key]), fontFamily:'monospace', fontSize:'0.73rem', whiteSpace:'nowrap', lineHeight:1.25 }}>
+                      {v[d.key] || '—'}
+                      {estaVencido(v[d.key]) && <span style={{ marginLeft:4 }}>⚠</span>}
+                      {!estaVencido(v[d.key]) && proximoVencer(v[d.key]) && <span style={{ marginLeft:4 }}>⚡</span>}
+                    </td>
+                  ))}
+                  <td style={{ padding:'0.36rem 0.75rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', lineHeight:1.25 }}>
+                    <span style={{
+                      display:'inline-flex',
+                      alignItems:'center',
+                      fontSize:'0.67rem',
+                      fontWeight:650,
+                      padding:'1px 6px',
+                      borderRadius:4,
+                      border:`1px solid ${badgeColor}`,
+                      color:badgeColor,
+                      whiteSpace:'nowrap',
+                    }}>
+                      {ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_',' ')}
+                    </span>
+                    {v.estado === 'en_reparacion' && notes.proveedor_nombre && (
+                      <small style={{ display:'inline', color:'var(--text-dim)', fontSize:'0.66rem', marginLeft:6 }}>
+                        {notes.proveedor_nombre}
+                        {notes.fecha_ingreso ? ` · ${fmtFecha(notes.fecha_ingreso)}` : ''}
+                      </small>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+
+  return (
+    <div
+      style={
+        fullscreen
+          ? { position:'fixed', inset:0, zIndex:45, background:'var(--abyss)', padding:'0.5rem 0.9rem', display:'flex', flexDirection:'column', overflow:'hidden' }
+          : dashboardHidden
+            ? { padding:'0.5rem 1rem 0.65rem', height:'100%', minHeight:0, display:'flex', flexDirection:'column', overflow:'hidden' }
+            : { padding:'0.85rem 1.6rem 1.25rem', height:'100%', minHeight:0, overflowY:'auto' }
+      }
+    >
+      {isCompact ? (
+        <>
+          <div style={{ flexShrink:0, display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', padding:'6px 10px', marginBottom:'0.45rem', background:'var(--surface)', border: fullscreen ? '1px solid rgba(57,255,20,0.28)' : '1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:7 }}>
+            <div style={{ display:'inline-flex', alignItems:'baseline', gap:6, marginRight:4 }}>
+              <strong style={{ fontSize:'0.82rem', color:'var(--text)', whiteSpace:'nowrap' }}>
+                {fullscreen ? 'Comparativa · Gestión Flota' : 'Gestión Flota'}
+              </strong>
+              <span style={{ fontSize:'0.68rem', color:'var(--phosphor)', fontFamily:'monospace', whiteSpace:'nowrap' }}>{countLabel}</span>
+            </div>
+
             <select
               aria-label="Sede de flota"
               value={sedeId}
               onChange={e => { setSedeId(e.target.value); setVehicleId('') }}
-              style={FIELD_INP}
+              style={{ ...FS_INP, maxWidth:170 }}
             >
               <option value=''>Todas las sedes</option>
               {siteOptions.map(([id, nombre]) => (
                 <option key={id} value={id}>{nombre}</option>
               ))}
             </select>
-          </label>
 
-          <label style={FIELD_LBL}>
-            Vehículo
             <select
               aria-label="Vehículo de flota"
               value={vehicleId}
               onChange={e => setVehicleId(e.target.value)}
-              style={FIELD_INP}
+              style={{ ...FS_INP, maxWidth:170 }}
             >
               <option value=''>Todos los vehículos</option>
               {[...vehiculosSede]
@@ -476,27 +585,21 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
                   <option key={v.id} value={String(v.id)}>{v.nombre}</option>
                 ))}
             </select>
-          </label>
 
-          <label style={{ ...FIELD_LBL, flex:1, minWidth:210 }}>
-            Buscar
             <input
               type="search"
               aria-label="Buscar vehículo"
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
-              placeholder="Vehículo, patente, marca o responsable…"
-              style={FIELD_INP}
+              placeholder="Buscar vehículo, patente o responsable…"
+              style={{ ...FS_INP, flex:1, minWidth:160 }}
             />
-          </label>
 
-          <label style={FIELD_LBL}>
-            Estado operativo
             <select
               aria-label="Estado operativo de flota"
               value={estadoFiltro}
               onChange={e => setEstadoFiltro(e.target.value)}
-              style={FIELD_INP}
+              style={{ ...FS_INP, maxWidth:165 }}
             >
               <option value=''>Todos los estados</option>
               <option value='activos'>Solo activas (sin bajas)</option>
@@ -504,38 +607,201 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
                 <option key={s} value={s}>{ESTADO_LABEL[s] || s.replaceAll('_', ' ')}</option>
               ))}
             </select>
-          </label>
 
-          <label style={FIELD_LBL}>
-            Documentación
             <select
               aria-label="Documentación y vencimientos"
               value={docFiltro}
               onChange={e => setDocFiltro(e.target.value)}
-              style={FIELD_INP}
+              style={{ ...FS_INP, maxWidth:165 }}
             >
-              <option value=''>Toda la documentación</option>
-              <option value='alertas'>Vencida o vence en 30 días</option>
+              <option value=''>Toda la doc.</option>
+              <option value='alertas'>Vencida o 30 días</option>
               <option value='vencida'>Con doc. vencida</option>
               <option value='proxima'>Vence en 30 días</option>
-              <option value='al_dia'>Al día (sin alertas)</option>
+              <option value='al_dia'>Al día</option>
             </select>
-          </label>
 
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="btn-ghost"
-              style={{ minHeight:36, display:'inline-flex', alignItems:'center', gap:6, fontSize:'0.75rem' }}
-            >
-              <X size={13}/> Limpiar filtros ({activeFilterCount})
-            </button>
-          )}
-        </div>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="btn-ghost"
+                style={{ minHeight:30, padding:'3px 7px', display:'inline-flex', alignItems:'center', gap:4, fontSize:'0.7rem' }}
+              >
+                <X size={12}/> Limpiar ({activeFilterCount})
+              </button>
+            )}
 
-        {/* Dashboard de tarjetas KPI (ocultable para priorizar el listado) */}
-        {!dashboardHidden && (
+            <div style={{ display:'flex', gap:5, alignItems:'center', marginLeft:'auto' }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setSort({ key: 'priority', dir: -1 })}
+                style={{ minHeight:30, padding:'3px 8px', fontSize:'0.7rem' }}
+              >
+                Alertas
+              </button>
+              <button type="button" onClick={load} disabled={loading} style={{ ...BTN_S, padding:'0.28rem 0.55rem', fontSize:'0.7rem' }} title="Actualizar"><RefreshCw size={12}/></button>
+              <button type="button" onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={{ ...BTN_S, padding:'0.28rem 0.55rem', fontSize:'0.7rem' }} title="Informes PDF"><FileDown size={12}/> PDF</button>
+              {canWrite && (
+                <button type="button" onClick={()=>setModal({})} className='btn-ghost' style={{ minHeight:30, padding:'3px 8px', fontSize:'0.7rem', display:'inline-flex', alignItems:'center', gap:4 }}>
+                  <Plus size={12}/> Nuevo
+                </button>
+              )}
+              {fullscreen ? (
+                <button
+                  type="button"
+                  onClick={() => setFullscreen(false)}
+                  className="btn-primary"
+                  style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'0.3rem 0.7rem', fontSize:'0.7rem' }}
+                >
+                  <Minimize2 size={13}/> Salir de pantalla completa
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen(true)}
+                    className="btn-primary"
+                    style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'0.3rem 0.65rem', fontSize:'0.7rem' }}
+                  >
+                    <Maximize2 size={12}/> Pantalla completa
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => setDashboardHidden(false)}
+                    style={{ ...BTN_S, padding:'0.28rem 0.6rem', fontSize:'0.7rem', borderColor:'rgba(57,255,20,0.35)', color:'var(--phosphor)' }}
+                  >
+                    <ChevronDown size={13}/> Desplegar todo
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {tableContent}
+        </>
+      ) : (
+        <>
+          <PageHeader title="Gestión Flota" subtitle="Documentación, estado operativo y vencimientos por vehículo">
+            <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setFullscreen(true)}
+                className="btn-primary"
+                style={{ display:'inline-flex', alignItems:'center', gap:6 }}
+              >
+                <Maximize2 size={13}/> Pantalla completa
+              </button>
+              <button
+                type="button"
+                aria-expanded={true}
+                onClick={() => setDashboardHidden(true)}
+                style={BTN_S}
+              >
+                <ChevronUp size={13}/> Replegar todo
+              </button>
+              <button type="button" onClick={load} disabled={loading} style={BTN_S}><RefreshCw size={13}/> Actualizar</button>
+              <button type="button" onClick={()=>setReportOpen(true)} disabled={loading || !allVehicles.length} style={BTN_S}><FileDown size={13}/> Informes PDF</button>
+              {canWrite && (
+                <button type="button" onClick={()=>setModal({})} className='btn-primary' style={{ display:'flex', alignItems:'center', gap:6 }}>
+                  <Plus size={14}/> Nuevo Vehículo
+                </button>
+              )}
+            </div>
+          </PageHeader>
+
+          {/* Barra de filtros sticky al scrollear */}
+          <div style={{ position:'sticky', top:0, zIndex:5, display:'flex', flexWrap:'wrap', gap:10, alignItems:'flex-end', padding:'9px 14px', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, marginBottom:'0.65rem' }}>
+            <label style={FIELD_LBL}>
+              Sede
+              <select
+                aria-label="Sede de flota"
+                value={sedeId}
+                onChange={e => { setSedeId(e.target.value); setVehicleId('') }}
+                style={FIELD_INP}
+              >
+                <option value=''>Todas las sedes</option>
+                {siteOptions.map(([id, nombre]) => (
+                  <option key={id} value={id}>{nombre}</option>
+                ))}
+              </select>
+            </label>
+
+            <label style={FIELD_LBL}>
+              Vehículo
+              <select
+                aria-label="Vehículo de flota"
+                value={vehicleId}
+                onChange={e => setVehicleId(e.target.value)}
+                style={FIELD_INP}
+              >
+                <option value=''>Todos los vehículos</option>
+                {[...vehiculosSede]
+                  .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+                  .map(v => (
+                    <option key={v.id} value={String(v.id)}>{v.nombre}</option>
+                  ))}
+              </select>
+            </label>
+
+            <label style={{ ...FIELD_LBL, flex:1, minWidth:210 }}>
+              Buscar
+              <input
+                type="search"
+                aria-label="Buscar vehículo"
+                value={busqueda}
+                onChange={e => setBusqueda(e.target.value)}
+                placeholder="Vehículo, patente, marca o responsable…"
+                style={FIELD_INP}
+              />
+            </label>
+
+            <label style={FIELD_LBL}>
+              Estado operativo
+              <select
+                aria-label="Estado operativo de flota"
+                value={estadoFiltro}
+                onChange={e => setEstadoFiltro(e.target.value)}
+                style={FIELD_INP}
+              >
+                <option value=''>Todos los estados</option>
+                <option value='activos'>Solo activas (sin bajas)</option>
+                {stateOptions.map(s => (
+                  <option key={s} value={s}>{ESTADO_LABEL[s] || s.replaceAll('_', ' ')}</option>
+                ))}
+              </select>
+            </label>
+
+            <label style={FIELD_LBL}>
+              Documentación
+              <select
+                aria-label="Documentación y vencimientos"
+                value={docFiltro}
+                onChange={e => setDocFiltro(e.target.value)}
+                style={FIELD_INP}
+              >
+                <option value=''>Toda la documentación</option>
+                <option value='alertas'>Vencida o vence en 30 días</option>
+                <option value='vencida'>Con doc. vencida</option>
+                <option value='proxima'>Vence en 30 días</option>
+                <option value='al_dia'>Al día (sin alertas)</option>
+              </select>
+            </label>
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="btn-ghost"
+                style={{ minHeight:36, display:'inline-flex', alignItems:'center', gap:6, fontSize:'0.75rem' }}
+              >
+                <X size={13}/> Limpiar filtros ({activeFilterCount})
+              </button>
+            )}
+          </div>
+
           <div
             role="region"
             aria-label="Dashboard de flota"
@@ -565,130 +831,47 @@ export default function MntFlotaGestion({ focusId, onCreateNovedad }) {
               </button>
             ))}
           </div>
-        )}
-      </div>
 
-      {/* Panel de tabla con encabezado fijo y scroll exclusivo en el listado */}
-      <div style={{ flex:1, minHeight:0, display:'flex', flexDirection:'column', background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, padding:'0.75rem 1rem' }}>
-        <div style={{ flexShrink:0, display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:'0.65rem' }}>
-          <h3 style={{ margin:0, fontSize:'0.94rem', fontWeight:700, color:'var(--text)' }}>
-            Estado y documentación por vehículo{' '}
-            <small style={{ fontWeight:400, color:'var(--text-dim)', marginLeft:6 }}>
-              {sorted.length === vehiculosSede.length ? `${sorted.length} unidades` : `${sorted.length} de ${vehiculosSede.length} unidades`}
-            </small>
-          </h3>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => setSort({ key: 'priority', dir: -1 })}
-            style={{ fontSize:'0.74rem' }}
-          >
-            Priorizar alertas
-          </button>
-        </div>
-
-        <div style={{ flex:1, minHeight:0, overflow:'auto', border:'1px solid var(--border, rgba(128,128,128,0.18))', borderRadius:6 }}>
-          {loading ? (
-            <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}>
-              <div style={{ width:28, height:28, borderRadius:'50%', border:'2px solid var(--phosphor)', borderTopColor:'transparent', animation:'spin 0.8s linear infinite' }} />
+          <div style={{ background:'var(--surface)', border:'1px solid var(--border, rgba(128,128,128,0.25))', borderRadius:8, padding:'0.75rem 1rem' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:'0.65rem' }}>
+              <h3 style={{ margin:0, fontSize:'0.94rem', fontWeight:700, color:'var(--text)' }}>
+                Estado y documentación por vehículo{' '}
+                <small style={{ fontWeight:400, color:'var(--text-dim)', marginLeft:6 }}>
+                  {countLabel}
+                </small>
+              </h3>
+              <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setSort({ key: 'priority', dir: -1 })}
+                  style={{ fontSize:'0.74rem' }}
+                >
+                  Priorizar alertas
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setDashboardHidden(true)}
+                  style={{ fontSize:'0.74rem', display:'inline-flex', alignItems:'center', gap:5 }}
+                >
+                  <ChevronUp size={12}/> Replegar todo
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setFullscreen(true)}
+                  style={{ fontSize:'0.74rem', display:'inline-flex', alignItems:'center', gap:5, color:'var(--phosphor)', borderColor:'rgba(57,255,20,0.35)' }}
+                >
+                  <Maximize2 size={12}/> Pantalla completa
+                </button>
+              </div>
             </div>
-          ) : sorted.length === 0 ? (
-            <p style={{ padding:'2rem', color:'var(--text-dim)', textAlign:'center' }}>
-              No hay vehículos para los filtros seleccionados.
-            </p>
-          ) : (
-            <table className="table-dark" style={{ width:'100%', borderCollapse:'separate', borderSpacing:0, fontSize:'0.8rem' }}>
-              <thead>
-                <tr>
-                  {[
-                    ['nombre', 'Vehículo'],
-                    ['sede', 'Sede'],
-                    ['responsable', 'Responsable'],
-                    ['vencimiento_seguro', 'Seguro'],
-                    ['vencimiento_vtv', 'VTV'],
-                    ['vencimiento_senasa', 'SENASA'],
-                    ['vencimiento_rmtsa', 'RMTSA'],
-                    ['estado', 'Estado operativo'],
-                  ].map(([key, label]) => (
-                    <th
-                      key={key}
-                      scope="col"
-                      aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
-                      style={{ position:'sticky', top:0, zIndex:2, background:'var(--surface2, var(--surface))', padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.22))', color:'var(--text-dim)', fontSize:'0.68rem', fontWeight:600, textAlign:'left', whiteSpace:'nowrap' }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => sortBy(key)}
-                        style={{ display:'inline-flex', alignItems:'center', gap:6, background:'none', border:'none', color:'inherit', font:'inherit', cursor:'pointer', padding:0 }}
-                      >
-                        {label}
-                        <ArrowUpDown size={12} />
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((v,i) => {
-                  const notes = parseVehicleStateNotes(v.estado_notas)
-                  const hasAlert = conVencido(v) || v.estado === 'en_reparacion'
-                  const badgeColor = v.estado === 'operativo_condicionado' ? '#FACC15' : (ESTADO_COLOR[v.estado] || '#888')
-                  return (
-                    <tr
-                      key={v.id}
-                      onClick={()=>setModal(v)}
-                      style={{
-                        borderBottom: i < sorted.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
-                        cursor:'pointer',
-                        boxShadow: hasAlert ? 'inset 3px 0 #d64e5b' : 'none',
-                        background: hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent',
-                      }}
-                      onMouseEnter={e=>e.currentTarget.style.background='var(--surface2, rgba(255,255,255,0.04))'}
-                      onMouseLeave={e=>e.currentTarget.style.background=hasAlert ? 'rgba(214,78,91,0.04)' : 'transparent'}
-                    >
-                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))' }}>
-                        <p style={{ color:'var(--text)', fontWeight:600, margin:0 }}>{v.nombre}</p>
-                        <ActivoConcesionBadge activo={v}/>
-                        <p style={{ color:'var(--text-dim)', fontSize:'0.65rem', margin:0 }}>{vehicleIdentity(v).dominio || v.dominio || '—'} {v.marca?`· ${v.marca} ${v.modelo||''}`:''}</p>
-                      </td>
-                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)' }}>{v.sede_nombre||'Sin sede'}</td>
-                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:'var(--text-dim)' }}>{v.responsable||'—'}</td>
-                      {DOCS.map(d => (
-                        <td key={d.key} style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))', color:docColor(v[d.key]), fontFamily:'monospace', fontSize:'0.74rem', whiteSpace:'nowrap' }}>
-                          {v[d.key] || '—'}
-                          {estaVencido(v[d.key]) && <span style={{ marginLeft:4 }}>⚠</span>}
-                          {!estaVencido(v[d.key]) && proximoVencer(v[d.key]) && <span style={{ marginLeft:4 }}>⚡</span>}
-                        </td>
-                      ))}
-                      <td style={{ padding:'0.65rem 0.9rem', borderBottom:'1px solid var(--border, rgba(128,128,128,0.14))' }}>
-                        <span style={{
-                          display:'inline-flex',
-                          alignItems:'center',
-                          fontSize:'0.69rem',
-                          fontWeight:650,
-                          padding:'3px 7px',
-                          borderRadius:5,
-                          border:`1px solid ${badgeColor}`,
-                          color:badgeColor,
-                          whiteSpace:'nowrap',
-                        }}>
-                          {ESTADO_LABEL[v.estado] || v.estado?.replaceAll('_',' ')}
-                        </span>
-                        {v.estado === 'en_reparacion' && notes.proveedor_nombre && (
-                          <small style={{ display:'block', color:'var(--text-dim)', fontSize:'0.68rem', marginTop:3 }}>
-                            {notes.proveedor_nombre}
-                            {notes.fecha_ingreso ? ` · ${fmtFecha(notes.fecha_ingreso)}` : ''}
-                          </small>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+
+            {tableContent}
+          </div>
+        </>
+      )}
 
       {modal !== null && (
         <VehiculoModal
