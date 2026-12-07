@@ -120,5 +120,6 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Revisión de concurrencia: PRs abiertos 223, 173, 162, 146, 142, 105; sin cambios funcionales solapados observados. Se conserva CambiarContrasena.jsx de main.
 - Diagnóstico confirmado en producción mediante lectura: falta UPDATE para service_role; error 42501 correlacionado con 409. Sin escrituras de DB ni despliegues autorizados todavía.
 - Propuesta: grant de dos columnas; CAS conservado, activo requerido al completar, errores de DB y conflictos diferenciados con logs sin secretos. Reparación individual fuera de Git para evitar datos personales.
-- Verificación focalizada: 12/12 pruebas aprobadas (handler, PGlite y UI); build aprobado; sintaxis del handler y ESLint de tests aprobados. Chequeo general en curso antes de integración.
+- PR borrador: https://github.com/nvitaleflykitchen-hue/bitacora-dashboard/pull/225.
+- Verificación: 12/12 pruebas focalizadas (handler, PGlite y UI); npm run check completo aprobado: lint sin errores (5 advertencias preexistentes), Vitest 605 aprobadas/1 omitida, verificaciones auxiliares de accesos/MCP/pases/seguridad/comedor/flota y build aprobados. Sintaxis del handler y git diff --check correctos. No se verificaron escrituras reales ni se afirmó atomicidad entre Auth y Postgres.
 - Pendiente: aprobación de SQL y publicación; integrar PR antes de desplegar conforme AGENTS.md. No usar db push para aplicar migraciones ajenas. Verificación de producción pendiente hasta autorizar SQL.
