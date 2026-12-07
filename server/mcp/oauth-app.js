@@ -9,6 +9,9 @@ export function createOAuthApp(env = process.env, injectedProvider) {
   if (env.MCP_OAUTH_ENABLED !== 'true') throw new Error('OAuth disabled')
   const provider = injectedProvider ?? createOAuthProvider(config), app = express()
   app.disable('x-powered-by')
+  // Vercel termina TLS y reescribe X-Forwarded-For con la IP real del cliente (un solo salto de proxy).
+  // Sin esto express-rate-limit agrupaba a todos los clientes bajo la IP del proxy y registraba errores.
+  app.set('trust proxy', 1)
   app.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -29,7 +32,9 @@ export function createOAuthApp(env = process.env, injectedProvider) {
     try { res.json(await provider.consent(req.body.request, token, req.body.approve)) }
     catch (error) { res.status(400).json({ error: error instanceof OAuthError ? error.message : 'No se pudo completar la autorización' }) }
   })
-  app.use(mcpAuthRouter({ provider, issuerUrl: new URL(config.url.origin), resourceServerUrl: config.url, resourceName: 'Fly Gestión — consultas operativas', scopesSupported: MCP_SCOPES, clientRegistrationOptions: { clientSecretExpirySeconds: 0 } }))
+  // Vercel también envía el encabezado estándar `Forwarded`; la IP se toma de X-Forwarded-For (trust proxy = 1).
+  const rateLimit = { validate: { forwardedHeader: false } }
+  app.use(mcpAuthRouter({ provider, issuerUrl: new URL(config.url.origin), resourceServerUrl: config.url, resourceName: 'Fly Gestión — consultas operativas', scopesSupported: MCP_SCOPES, clientRegistrationOptions: { clientSecretExpirySeconds: 0, rateLimit }, authorizationOptions: { rateLimit }, tokenOptions: { rateLimit }, revocationOptions: { rateLimit } }))
   // Compatibility for clients trying the root protected-resource URL first.
   app.get('/.well-known/oauth-protected-resource', (req, res) => res.redirect(307, '/.well-known/oauth-protected-resource/api/mcp'))
   app.use((error, req, res, next) => { if (res.headersSent) return next(error); res.status(error.status === 413 ? 413 : 500).json({ error: 'oauth_request_failed' }) })

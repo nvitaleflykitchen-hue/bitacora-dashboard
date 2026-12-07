@@ -192,3 +192,26 @@ test('configured lifetime stays fixed across refresh; inactivity denies even a f
   row.authorization_expires_at=new Date(Date.now()-1).toISOString()
   await assert.rejects(()=>provider.verifyAccessToken(rotated.access_token))
 })
+
+test('detrás de Vercel el límite de OAuth usa la IP del cliente y no registra errores de encabezados', async t => {
+  const env = { ...environment }, store = memoryStore()
+  let app
+  const server = createServer((req, res) => app(req, res))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${server.address().port}`; env.MCP_PUBLIC_URL = `${origin}/api/mcp`
+  const config = oauthConfig(env, readConfig(env))
+  app = createOAuthApp(env, createOAuthProvider(config, store))
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) })
+  const original = console.error, logged = []
+  console.error = (...args) => { logged.push(args.map(String).join(' ')) }
+  try {
+    const headers = { 'X-Forwarded-For': '203.0.113.7', Forwarded: 'for=203.0.113.7;proto=https' }
+    const response = await fetch(`${origin}/.well-known/oauth-authorization-server`, { headers })
+    assert.equal(response.status, 200)
+    const registration = await fetch(`${origin}/register`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Rate limit fixture', redirect_uris: ['https://gemini.google.com/test-callback'], token_endpoint_auth_method: 'none', grant_types: ['authorization_code'], response_types: ['code'], scope: 'mcp:read' }) })
+    assert.equal(registration.status, 201)
+    const token = await fetch(`${origin}/token`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code' }) })
+    assert.ok(token.status >= 400 && token.status < 500)
+  } finally { console.error = original }
+  assert.deepEqual(logged.filter(line => /ERR_ERL|express-rate-limit/.test(line)), [])
+})

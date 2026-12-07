@@ -87,3 +87,10 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Riesgos y limitaciones: cambios exclusivamente en archivos de test, configuraci√≥n de Vitest y documentaci√≥n `docs/ai`; esta rama parte de `antigravity/onboarding` (`8d5958d`), por lo que si se abre PR debe declarar dependencia de `#223` (o integrarse junto/despu√©s de `#223`).
 - Pendientes / siguiente responsable: decisi√≥n de Nicol√°s sobre hacer commit/push de la rama y abrir PR (sin mergear a `main` sin autorizaci√≥n expresa de publicaci√≥n), o continuar con el Paso 2 de higiene de seguridad del repositorio.
 - Nota 2026-12-06: commit trasladado (cherry-pick `2f063d5`) a `antigravity/fix-test-timeouts` sobre `origin/main` `1718b94`, sin la parte de plantilla MCP; el chequeo completo del 2026-12-06 reprodujo 4 timeouts de 5 s en `AirportVehicleChecklist*` y `pasesA4` con la suite bajo carga.
+
+## 2026-12-07 ó Antigravity corrige 	rust proxy y lÌmites de OAuth en /api/mcp-oauth`r
+- Objetivo: eliminar los errores de express-rate-limit (ERR_ERL_UNEXPECTED_X_FORWARDED_FOR y ERR_ERL_FORWARDED_HEADER, 8 ocurrencias desde 2026-10-23 en logs de Vercel) y evitar que todos los clientes compartan el mismo contador de lÌmite bajo la IP del proxy.
+- Rama y base: `antigravity/fix-mcp-oauth-trust-proxy` sobre `origin/main` (`46c173d`).
+- Cambios: `server/mcp/oauth-app.js` (`app.set('trust proxy', 1)` por un solo salto de proxy de Vercel y `rateLimit.validate.forwardedHeader=false` en registro, autorizaciÛn, token y revocaciÛn); `tests/mcp-oauth.test.mjs` (prueba nueva que reproduce ambos errores sin el arreglo y pasa con Èl).
+- Pruebas: `npm run test:mcp` 30/30 (fuera del sandbox por el servidor local); ESLint sobre archivos tocados 0 errores; sin el arreglo la prueba nueva falla con los 2 errores reales de producciÛn.
+- DB/deploy: sin SQL ni cambios de variables; pendiente de autorizaciÛn expresa de Nicol·s para publicar en `main`.
