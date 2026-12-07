@@ -1944,7 +1944,7 @@ export async function getVuelosCalendarioMes(sedeId, mes) {
   siguiente.setUTCMonth(siguiente.getUTCMonth() + 1);
   const { data, error } = await db()
     .from("vuelos_calendario")
-    .select("id,fecha,vuelo_codigo,destino,aerolinea,orden")
+    .select("id,fecha,vuelo_codigo,destino,aerolinea,orden,hora_arribo,hora_salida,observaciones")
     .eq("sede_id", sedeId)
     .eq("activo", true)
     .gte("fecha", inicio)
@@ -1953,6 +1953,19 @@ export async function getVuelosCalendarioMes(sedeId, mes) {
     .order("orden");
   if (error) throw error;
   return data || [];
+}
+
+// Edita únicamente detalles operativos del vuelo del calendario seleccionado.
+export async function actualizarVueloCalendario(id, sedeId, payload) {
+  const patch = Object.fromEntries(
+    ['hora_arribo', 'hora_salida', 'observaciones']
+      .filter(key => Object.hasOwn(payload, key))
+      .map(key => [key, payload[key]]),
+  );
+  const { data, error } = await db().from('vuelos_calendario')
+    .update(patch).eq('id', id).eq('sede_id', sedeId).select().single();
+  if (error) throw error;
+  return data;
 }
 
 // Plantilla completa (los 7 días) de una sede, para la vista de administración.

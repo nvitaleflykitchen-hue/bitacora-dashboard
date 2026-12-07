@@ -127,3 +127,6 @@ No existe historial de commits ni changelog versionado, por lo que las decisione
 ## 2026-12-07 — Finalización del cambio obligatorio
 
 Permitir a service_role UPDATE únicamente de must_change_password y updated_at mediante migración revisada; BYPASSRLS no sustituye los privilegios de columna. Conservar el trigger de protección y la comparación optimista por versión. Un fallo de DB tras Auth es un error de servicio (503), no un conflicto de concurrencia (409). No habilitar automáticamente ante errores ni actualizar usando una versión releída; el destrabe manual requiere verificar el caso y autorización. Migración y publicación pendientes de aprobación expresa.
+
+## 2026-12-07 — Horarios y observaciones por vuelo
+Se reutilizan los horarios de arribo y salida existentes, sin convertir zona horaria. Observaciones se almacena por fila del calendario o plantilla semanal, sin propagar cambios entre ambas fuentes. El guardado explícito permite reintentar errores y sólo actualiza campos modificados. La migración aditiva mantiene los permisos existentes y requiere aprobación antes de publicar.
