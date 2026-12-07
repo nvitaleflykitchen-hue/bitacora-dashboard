@@ -3300,9 +3300,9 @@ function FlyKitchenEquipo({ onNavigate, focusId, focusType, onCreateNovedad }) {
   const perfilSedeIds = JSON.stringify(perfil?.sede_ids);
   // load se recrea en cada render y captura los valores actuales; las deps de
   // abajo son exactamente las que deben disparar el refetch (no 'load' en sí).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     allowedSedeIds,
     isQualityOnly,

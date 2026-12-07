@@ -1,96 +1,105 @@
-# Coordinación Codex / Antigravity
+# CoordinaciÃ³n Codex / Antigravity
 
-Registro activo. HANDOFF.md de raíz y docs/HANDOFF_SUMMARY.md son historial complementario; no copiarlos íntegros a prompts ni replicar datos personales.
+Registro activo. HANDOFF.md de raÃ­z y docs/HANDOFF_SUMMARY.md son historial complementario; no copiarlos Ã­ntegros a prompts ni replicar datos personales.
 
-## 2026-12-04 — Codex prepara Antigravity
+## 2026-12-04 â€” Codex prepara Antigravity
 - Objetivo: segundo agente de desarrollo, mismo remoto, aislamiento de archivos y credenciales.
 - Base: origin/main 922c3a3; rama de entrega: antigravity/onboarding.
-- Alcance reservado: AGENTS.md, GEMINI.md, .agents/rules, .gitignore y docs/ai; anotación de riesgo en KNOWN_ISSUES.md y decisión en DECISIONS.md. Sin cambios funcionales, SQL o producción.
-- Árbol Codex conservado en main y limpio. Árbol Antigravity separado; ubicación exacta en ANTIGRAVITY_SETUP.md.
-- Decisiones: docs/ai como índice vigente complementario; MCP locales sin secretos; Supabase solo lectura y proyecto fijo; Vercel/Fly opcionales hasta configurar permisos; no heredar autenticaciones de Codex.
-- Pendiente del usuario: autorizar conexiones OAuth en Antigravity; elegir identidad restringida de GitHub y Vercel; decidir protección/privacidad; autorización de escrituras operativas por otro administrador.
-- Próximo agente: comenzar con lectura, verificar permisos y proponer una tarea acotada fuera de PRs abiertos. No hacer merge de onboarding sin aprobación de publicación (main activa Vercel).
-- Pruebas y commit final: ver cierre añadido al final de este registro.
+- Alcance reservado: AGENTS.md, GEMINI.md, .agents/rules, .gitignore y docs/ai; anotaciÃ³n de riesgo en KNOWN_ISSUES.md y decisiÃ³n en DECISIONS.md. Sin cambios funcionales, SQL o producciÃ³n.
+- Ã�rbol Codex conservado en main y limpio. Ã�rbol Antigravity separado; ubicaciÃ³n exacta en ANTIGRAVITY_SETUP.md.
+- Decisiones: docs/ai como Ã­ndice vigente complementario; MCP locales sin secretos; Supabase solo lectura y proyecto fijo; Vercel/Fly opcionales hasta configurar permisos; no heredar autenticaciones de Codex.
+- Pendiente del usuario: autorizar conexiones OAuth en Antigravity; elegir identidad restringida de GitHub y Vercel; decidir protecciÃ³n/privacidad; autorizaciÃ³n de escrituras operativas por otro administrador.
+- PrÃ³ximo agente: comenzar con lectura, verificar permisos y proponer una tarea acotada fuera de PRs abiertos. No hacer merge de onboarding sin aprobaciÃ³n de publicaciÃ³n (main activa Vercel).
+- Pruebas y commit final: ver cierre aÃ±adido al final de este registro.
 
 ## Plantilla por tarea
-Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisiones; pruebas ejecutadas/resultados; DB/deploy autorizados (o no); riesgos; pendientes; siguiente responsable. Actualizar al inicio y cierre. La reserva de una rama no sincroniza automáticamente otros worktrees: revisar PR y coordinar solapamientos.
+Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisiones; pruebas ejecutadas/resultados; DB/deploy autorizados (o no); riesgos; pendientes; siguiente responsable. Actualizar al inicio y cierre. La reserva de una rama no sincroniza automÃ¡ticamente otros worktrees: revisar PR y coordinar solapamientos.
 
-## Cierre de verificación — 2026-12-04
+## Cierre de verificaciÃ³n â€” 2026-12-04
 - npm ci completado; 560 paquetes, sin copiar entornos ni credenciales.
-- Archivos de contexto, frontmatter always_on y 2 JSON MCP validados; git diff --check sin errores; configuración local MCP y secretos potenciales ignorados. Escaneo de patrones en archivos nuevos sin coincidencias.
-- npm run check: lint 0 errores/9 advertencias; Vitest 586 aprobadas, 1 omitida, 1 timeout. Repetición aislada reprodujo timeout de 5 s; diagnóstico con límite de 15 s aprobó 4/4. No se modificó el test ni su configuración; ver CURRENT_STATUS.
+- Archivos de contexto, frontmatter always_on y 2 JSON MCP validados; git diff --check sin errores; configuraciÃ³n local MCP y secretos potenciales ignorados. Escaneo de patrones en archivos nuevos sin coincidencias.
+- npm run check: lint 0 errores/9 advertencias; Vitest 586 aprobadas, 1 omitida, 1 timeout. RepeticiÃ³n aislada reprodujo timeout de 5 s; diagnÃ³stico con lÃ­mite de 15 s aprobÃ³ 4/4. No se modificÃ³ el test ni su configuraciÃ³n; ver CURRENT_STATUS.
 - Se ejecutaron por separado los pasos restantes: test:accesos, test:mcp, test:pases, test:seguridad, verify-comedor-qr, verify-flota y build: aprobados. Logs locales fuera del repositorio, en el directorio padre del worktree.
-- No afirmar que el check estándar completo fue verde. Validar CI antes de integrar; sin autorización de merge/despliegue productivo.
+- No afirmar que el check estÃ¡ndar completo fue verde. Validar CI antes de integrar; sin autorizaciÃ³n de merge/despliegue productivo.
 - Rama original de Codex permanece en 922c3a3 y limpia; GitHub main sin cambios de esta tarea.
 
-## 2026-12-05 — Antigravity implementa `Operativo condicionado` e ingreso registrado a proveedor en Flota
-- Objetivo: separar unidades en servicio con tickets/hallazgos abiertos (`operativo_condicionado` / "Operativo condicionado") de unidades ingresadas físicamente a taller (`en_reparacion` / "En reparación"), exigiendo proveedor registrado tanto desde la ficha del vehículo como al pasar un ticket con proveedor a "En Progreso".
+## 2026-12-05 â€” Antigravity implementa `Operativo condicionado` e ingreso registrado a proveedor en Flota
+- Objetivo: separar unidades en servicio con tickets/hallazgos abiertos (`operativo_condicionado` / "Operativo condicionado") de unidades ingresadas fÃ­sicamente a taller (`en_reparacion` / "En reparaciÃ³n"), exigiendo proveedor registrado tanto desde la ficha del vehÃ­culo como al pasar un ticket con proveedor a "En Progreso".
 - Rama y base: `antigravity/flota-operativo-condicionado`, sobre `origin/main` (`16e4a4d`, post PR `#224`) + commit de onboarding (`206138a`).
 - Archivos modificados/creados:
-  - `supabase/migrations/20261205153000_flota_operativo_condicionado_proveedor.sql`: amplía `activos_estado_check` con `'operativo_condicionado'`; normaliza con traza inmutable `ESTADO_VEHICULO::` los 5 vehículos en `'en_reparacion'` sin proveedor (`AH172MY`, `AH172MS`, `AH213XP`, `JDN192`, `JDN191`) y los vehículos `'operativo'` con tickets abiertos; cambia `flota_hallazgo_registrar` para pasar `'operativo' -> 'operativo_condicionado'` (nunca a `'en_reparacion'`); agrega trigger `trg_flota_ticket_condicionar` en `mantenimiento.tickets`; exige `proveedor_id` real (`mantenimiento.proveedores`) y registra `proveedor_nombre` + `fecha_ingreso` en `flota_estado_cambiar` / `flota_auditar_activo`.
-  - `src/lib/estados.js`, `src/lib/flotaModel.js`, `src/lib/fleetChecklistControl.js`, `src/lib/fleetVehicleDetail.js`, `src/lib/flotaReportPdf.js`: etiquetas, colores, cálculo defensivo `effectiveVehicleState` y visualización de proveedor/fecha de ingreso.
-  - `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetVehicleDetail.jsx`, `src/components/FleetStateDialog.jsx`, `src/views/mantenimiento/MntVehiculos.jsx`, `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/mobile/MobileFlota.jsx`: acción explícita «Registrar ingreso a proveedor» en ficha, selector obligatorio de proveedor/fecha/ticket al pasar a «En reparación», casilla en `TicketModal` y confirmación en Kanban al pasar un ticket con proveedor a «En Progreso».
+  - `supabase/migrations/20261205153000_flota_operativo_condicionado_proveedor.sql`: amplÃ­a `activos_estado_check` con `'operativo_condicionado'`; normaliza con traza inmutable `ESTADO_VEHICULO::` los 5 vehÃ­culos en `'en_reparacion'` sin proveedor (`AH172MY`, `AH172MS`, `AH213XP`, `JDN192`, `JDN191`) y los vehÃ­culos `'operativo'` con tickets abiertos; cambia `flota_hallazgo_registrar` para pasar `'operativo' -> 'operativo_condicionado'` (nunca a `'en_reparacion'`); agrega trigger `trg_flota_ticket_condicionar` en `mantenimiento.tickets`; exige `proveedor_id` real (`mantenimiento.proveedores`) y registra `proveedor_nombre` + `fecha_ingreso` en `flota_estado_cambiar` / `flota_auditar_activo`.
+  - `src/lib/estados.js`, `src/lib/flotaModel.js`, `src/lib/fleetChecklistControl.js`, `src/lib/fleetVehicleDetail.js`, `src/lib/flotaReportPdf.js`: etiquetas, colores, cÃ¡lculo defensivo `effectiveVehicleState` y visualizaciÃ³n de proveedor/fecha de ingreso.
+  - `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetVehicleDetail.jsx`, `src/components/FleetStateDialog.jsx`, `src/views/mantenimiento/MntVehiculos.jsx`, `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/mobile/MobileFlota.jsx`: acciÃ³n explÃ­cita Â«Registrar ingreso a proveedorÂ» en ficha, selector obligatorio de proveedor/fecha/ticket al pasar a Â«En reparaciÃ³nÂ», casilla en `TicketModal` y confirmaciÃ³n en Kanban al pasar un ticket con proveedor a Â«En ProgresoÂ».
   - `scripts/verify-flota.mjs`, `src/lib/fleetChecklistControl.test.js`, `src/lib/fleetVehicleDetail.test.js`, `src/components/FleetVehicleDetail.test.jsx`, `src/views/mantenimiento/MntVehiculos.test.jsx`, `docs/FLOTA_CONTROL.md`, `docs/DECISIONS.md`.
 - Pruebas ejecutadas y resultados:
-  - `node scripts/verify-flota.mjs` (Postgres local aislado PGlite): aprobado (normalización, idempotencia, `operativo_condicionado`, rechazo de `en_reparacion` sin proveedor, alta con proveedor/ticket, rehabilitación con evidencia HTTPS, trigger por ticket manual y permisos).
+  - `node scripts/verify-flota.mjs` (Postgres local aislado PGlite): aprobado (normalizaciÃ³n, idempotencia, `operativo_condicionado`, rechazo de `en_reparacion` sin proveedor, alta con proveedor/ticket, rehabilitaciÃ³n con evidencia HTTPS, trigger por ticket manual y permisos).
   - Vitest (10 suites de Flota, 36 tests): `36/36` aprobados.
   - `npm run lint`: aprobado (`0` errores, `8` advertencias preexistentes).
-  - `npm run build`: aprobado (`4014` módulos en `17.67 s`).
+  - `npm run build`: aprobado (`4014` mÃ³dulos en `17.67 s`).
 - DB/deploy:
   - **SQL aplicado y verificado en `mixyhfdlzjarvszinytk` (2026-12-05):** 8 unidades sin tickets quedaron en `operativo`, 13 unidades con tickets abiertos sin taller quedaron en `operativo_condicionado` (`0` falsos `en_reparacion`) y RLS activo confirmado (`relrowsecurity = true` en `activos`, `tickets` y `visitas_activo`).
-  - Se actualizó la configuración local de MCP quitando `read_only=true` por pedido expreso de Nicolás, manteniendo fijo `project_ref=mixyhfdlzjarvszinytk&features=database,docs` y conservando la regla obligatoria de mostrar SQL y pedir confirmación antes de cualquier escritura.
-  - Pendiente únicamente confirmación expresa de Nicolás para publicar el frontend nuevo en `main` (Vercel). (Publicado en `0f878db` y verificado `READY` en Vercel `dpl_EveAedj3CY8f4EVggES4EyXoMRxk`).
+  - Se actualizÃ³ la configuraciÃ³n local de MCP quitando `read_only=true` por pedido expreso de NicolÃ¡s, manteniendo fijo `project_ref=mixyhfdlzjarvszinytk&features=database,docs` y conservando la regla obligatoria de mostrar SQL y pedir confirmaciÃ³n antes de cualquier escritura.
+  - Pendiente Ãºnicamente confirmaciÃ³n expresa de NicolÃ¡s para publicar el frontend nuevo en `main` (Vercel). (Publicado en `0f878db` y verificado `READY` en Vercel `dpl_EveAedj3CY8f4EVggES4EyXoMRxk`).
 
-## 2026-12-05 — Antigravity unifica barra de filtros y ordenamiento en `Flota > Vehículos`
-- Objetivo: llevar el mismo esquema de filtros, tarjetas KPI interactivas y ordenamiento por columnas/alertas de `Flota > Checklist` a `Flota > Vehículos` (`MntFlotaGestion.jsx`).
+## 2026-12-05 â€” Antigravity unifica barra de filtros y ordenamiento en `Flota > VehÃ­culos`
+- Objetivo: llevar el mismo esquema de filtros, tarjetas KPI interactivas y ordenamiento por columnas/alertas de `Flota > Checklist` a `Flota > VehÃ­culos` (`MntFlotaGestion.jsx`).
 - Rama y base: `antigravity/flota-vehiculos-filtros`, desde `origin/main` (`0f878db`).
 - Archivos modificados:
-  - `src/views/mantenimiento/MntFlotaGestion.jsx`: barra de filtros unificada (Sede —incluyendo «Sin sede asignada»—, Vehículo dependiente de sede, Buscador sin tildes por nombre/patente/marca/modelo/responsable, Estado operativo con opción «Solo activas (sin bajas)», Documentación y vencimientos, y botón «Limpiar filtros»), tarjetas KPI clicables para filtrar en 1 clic, encabezados ordenables con `ArrowUpDown` y botón «Priorizar alertas».
-  - `src/views/mantenimiento/MntFlotaGestion.test.jsx`: pruebas unitarias/integración de edición de ficha, KPIs clicables, filtro de unidades sin sede, búsqueda sin tildes, documentación vencida y limpieza de filtros.
+  - `src/views/mantenimiento/MntFlotaGestion.jsx`: barra de filtros unificada (Sede â€”incluyendo Â«Sin sede asignadaÂ»â€”, VehÃ­culo dependiente de sede, Buscador sin tildes por nombre/patente/marca/modelo/responsable, Estado operativo con opciÃ³n Â«Solo activas (sin bajas)Â», DocumentaciÃ³n y vencimientos, y botÃ³n Â«Limpiar filtrosÂ»), tarjetas KPI clicables para filtrar en 1 clic, encabezados ordenables con `ArrowUpDown` y botÃ³n Â«Priorizar alertasÂ».
+  - `src/views/mantenimiento/MntFlotaGestion.test.jsx`: pruebas unitarias/integraciÃ³n de ediciÃ³n de ficha, KPIs clicables, filtro de unidades sin sede, bÃºsqueda sin tildes, documentaciÃ³n vencida y limpieza de filtros.
   - `docs/ai/HANDOFF.md`.
 - Pruebas ejecutadas y resultados:
   - `npx eslint` sobre los archivos modificados: `0` errores, `0` advertencias.
   - `npx vitest run src/views/mantenimiento/MntFlotaGestion.test.jsx`: `2/2` aprobados.
-  - `npm run build`: aprobado (`4014` módulos).
-- DB/deploy: no requiere SQL (100% frontend); pendiente de confirmación de Nicolás para publicar en `main`. (Publicado en `95a63e8` y verificado `READY` en Vercel `dpl_7DdRoxf6AzbpGGMqzQVc3D2A3fJo`).
+  - `npm run build`: aprobado (`4014` mÃ³dulos).
+- DB/deploy: no requiere SQL (100% frontend); pendiente de confirmaciÃ³n de NicolÃ¡s para publicar en `main`. (Publicado en `95a63e8` y verificado `READY` en Vercel `dpl_7DdRoxf6AzbpGGMqzQVc3D2A3fJo`).
 
-## 2026-12-05 — Antigravity incorpora ocultamiento de dashboard con encabezado y filtros fijos en Flota
-- Objetivo: permitir ocultar únicamente el bloque de tarjetas KPI del dashboard en `Flota > Vehículos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), dejando el encabezado y la barra completa de filtros siempre fijos arriba y concentrando el scroll exclusivamente en el listado (con cabeceras de columna fijas).
+## 2026-12-05 â€” Antigravity incorpora ocultamiento de dashboard con encabezado y filtros fijos en Flota
+- Objetivo: permitir ocultar Ãºnicamente el bloque de tarjetas KPI del dashboard en `Flota > VehÃ­culos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), dejando el encabezado y la barra completa de filtros siempre fijos arriba y concentrando el scroll exclusivamente en el listado (con cabeceras de columna fijas).
 - Rama y base: `antigravity/flota-dashboard-replegable`, desde `origin/main` (`95a63e8`).
 - Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
 - Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados) y `npm run build`.
 - DB/deploy: 100% frontend (sin cambios SQL); publicado en `aec20a7` y verificado `READY` en Vercel (`dpl_6zbzr2syyk3neV8oFa1XTEPx25jq`).
 
-## 2026-12-06 — Antigravity agrega «Replegar todo» y modo «Pantalla completa» comparativo en Flota
-- Objetivo: dar tanto **Replegar todo** (que colapsa encabezado, subtítulos, pestañas secundarias y tarjetas KPI en una única barra compacta de filtros de 1 renglón dentro de la pestaña, persistido en `localStorage`) como **Pantalla completa** (`100vw × 100vh`, `z-index: 45` por debajo de modales/drawers, salida con botón o tecla `Escape`) en `Flota > Vehículos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), junto con filas ultracompactas de 1 línea para visualizar entre 14 y 25 vehículos simultáneamente.
+## 2026-12-06 â€” Antigravity agrega Â«Replegar todoÂ» y modo Â«Pantalla completaÂ» comparativo en Flota
+- Objetivo: dar tanto **Replegar todo** (que colapsa encabezado, subtÃ­tulos, pestaÃ±as secundarias y tarjetas KPI en una Ãºnica barra compacta de filtros de 1 renglÃ³n dentro de la pestaÃ±a, persistido en `localStorage`) como **Pantalla completa** (`100vw Ã— 100vh`, `z-index: 45` por debajo de modales/drawers, salida con botÃ³n o tecla `Escape`) en `Flota > VehÃ­culos` (`MntFlotaGestion.jsx`) y `Flota > Checklist` (`FleetChecklistDashboard.jsx` / `FleetChecklistDashboard.css`), junto con filas ultracompactas de 1 lÃ­nea para visualizar entre 14 y 25 vehÃ­culos simultÃ¡neamente.
 - Rama y base: `antigravity/flota-dashboard-replegable`, sobre `origin/main` (`aec20a7`).
 - Archivos modificados: `src/views/mantenimiento/MntFlotaGestion.jsx`, `src/views/mantenimiento/MntFlotaGestion.test.jsx`, `src/components/FleetChecklistDashboard.jsx`, `src/components/FleetChecklistDashboard.css`, `src/components/FleetChecklistDashboard.test.jsx` y `docs/ai/HANDOFF.md`.
-- Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados, incluyendo entrada/salida de Pantalla completa con botón y `Escape`) y `npm run build`.
-- DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+- Pruebas ejecutadas: ESLint (`0` errores, `0` warnings), Vitest (`MntFlotaGestion.test.jsx` y `FleetChecklistDashboard.test.jsx`: `6/6` aprobados, incluyendo entrada/salida de Pantalla completa con botÃ³n y `Escape`) y `npm run build`.
+- DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmaciÃ³n expresa de NicolÃ¡s para publicar en `main`.
 
-## 2026-12-04 — Antigravity estabiliza `AirportVehicleChecklist` y concurrencia Vitest en Windows
-- Objetivo: eliminar el timeout intermitente de 5 s en `AirportVehicleChecklist.integration.test.jsx` y la saturación de workers de Vitest/PGlite en equipos Windows multihilo sin debilitar aserciones ni tocar lógica de negocio.
-- Rama y base: `antigravity/fix-airport-checklist-test-timeout`, creada desde `antigravity/onboarding` (`8d5958d`, dependiente de PR `#223` sobre `origin/main` `922c3a3`); sin PR abierto aún.
-- Revisión de concurrencia: verificado contra los 5 PRs abiertos de Codex (`#173`, `#162`, `#146`, `#142`, `#105`); ninguno modifica `AirportVehicleChecklist*`, `pasesA4.test.js` ni `vitest.config.js`.
+## 2026-12-04 â€” Antigravity estabiliza `AirportVehicleChecklist` y concurrencia Vitest en Windows
+- Objetivo: eliminar el timeout intermitente de 5 s en `AirportVehicleChecklist.integration.test.jsx` y la saturaciÃ³n de workers de Vitest/PGlite en equipos Windows multihilo sin debilitar aserciones ni tocar lÃ³gica de negocio.
+- Rama y base: `antigravity/fix-airport-checklist-test-timeout`, creada desde `antigravity/onboarding` (`8d5958d`, dependiente de PR `#223` sobre `origin/main` `922c3a3`); sin PR abierto aÃºn.
+- RevisiÃ³n de concurrencia: verificado contra los 5 PRs abiertos de Codex (`#173`, `#162`, `#146`, `#142`, `#105`); ninguno modifica `AirportVehicleChecklist*`, `pasesA4.test.js` ni `vitest.config.js`.
 - Archivos modificados en la rama:
-  - `src/components/AirportVehicleChecklist.integration.test.jsx` y `src/components/AirportVehicleChecklist.test.jsx`: optimización del helper `fill()` verificando etiqueta (`#aero-${id}`) y enlace ARIA (`[role="group"][aria-labelledby="aero-${id}"]`) de los 16 ítems sin repetir 64 recorridos globales de `getComputedStyle` en `jsdom` (los tests específicos siguen usando `getByRole('group', { name })` y `getByRole('button', { name })`). El primer test bajó de ~4,8 s (al borde del timeout de 5 s) a ~1,4–1,9 s.
-  - `vitest.config.js`: `maxWorkers: Math.min(4, availableParallelism())` para evitar que en equipos de 12+ hilos arranquen 11 instancias WASM de PGlite en simultáneo (baja los suites PGlite de >42 s con timeout de 30 s a ~7,5–11,4 s, alineado con la concurrencia de CI).
-  - `src/lib/pasesA4.test.js`: timeout explícito de `15000` ms en la generación de 12 códigos QR PNG 600x600 + 2 páginas PDF (`jsPDF` + `pdf-lib`), siguiendo el mismo criterio de `src/lib/autorizacionRetiroPdf.test.js`.
-  - `docs/ai/mcp_config.example.json` y `docs/ai/HANDOFF.md`: plantillas `disabledTools` sin secretos y registro de validación/cierre.
+  - `src/components/AirportVehicleChecklist.integration.test.jsx` y `src/components/AirportVehicleChecklist.test.jsx`: optimizaciÃ³n del helper `fill()` verificando etiqueta (`#aero-${id}`) y enlace ARIA (`[role="group"][aria-labelledby="aero-${id}"]`) de los 16 Ã­tems sin repetir 64 recorridos globales de `getComputedStyle` en `jsdom` (los tests especÃ­ficos siguen usando `getByRole('group', { name })` y `getByRole('button', { name })`). El primer test bajÃ³ de ~4,8 s (al borde del timeout de 5 s) a ~1,4â€“1,9 s.
+  - `vitest.config.js`: `maxWorkers: Math.min(4, availableParallelism())` para evitar que en equipos de 12+ hilos arranquen 11 instancias WASM de PGlite en simultÃ¡neo (baja los suites PGlite de >42 s con timeout de 30 s a ~7,5â€“11,4 s, alineado con la concurrencia de CI).
+  - `src/lib/pasesA4.test.js`: timeout explÃ­cito de `15000` ms en la generaciÃ³n de 12 cÃ³digos QR PNG 600x600 + 2 pÃ¡ginas PDF (`jsPDF` + `pdf-lib`), siguiendo el mismo criterio de `src/lib/autorizacionRetiroPdf.test.js`.
+  - `docs/ai/mcp_config.example.json` y `docs/ai/HANDOFF.md`: plantillas `disabledTools` sin secretos y registro de validaciÃ³n/cierre.
 - Pruebas ejecutadas y resultados (Node 24 en Windows):
   - `npm run lint`: aprobado (0 errores, 9 advertencias preexistentes en archivos no tocados).
   - `vitest run` (dentro de `npm run check`): aprobado `163/163` archivos ejecutados (`1` omitido: `flotaLive.test.js`), `587/587` tests aprobados (`1` omitido), `0` fallos, `0` timeouts.
   - `npm run test:accesos`: aprobado en sandbox.
-  - `npm run test:mcp`: aprobado `29/29` (ejecutado fuera del sandbox únicamente porque levanta servidor HTTP efímero en `127.0.0.1`, bloqueado por política sin red del sandbox).
-  - `npm run test:pases`, `npm run test:seguridad`, `node scripts/verify-comedor-qr.mjs`, `node scripts/verify-flota.mjs` y `npm run build` (`4012` módulos en `26.88 s`): aprobados en sandbox.
-- DB/deploy: sin cambios en Supabase, esquema, permisos, variables ni despliegues; nada pusheado ni publicado aún.
-- Riesgos y limitaciones: cambios exclusivamente en archivos de test, configuración de Vitest y documentación `docs/ai`; esta rama parte de `antigravity/onboarding` (`8d5958d`), por lo que si se abre PR debe declarar dependencia de `#223` (o integrarse junto/después de `#223`).
-- Pendientes / siguiente responsable: decisión de Nicolás sobre hacer commit/push de la rama y abrir PR (sin mergear a `main` sin autorización expresa de publicación), o continuar con el Paso 2 de higiene de seguridad del repositorio.
+  - `npm run test:mcp`: aprobado `29/29` (ejecutado fuera del sandbox Ãºnicamente porque levanta servidor HTTP efÃ­mero en `127.0.0.1`, bloqueado por polÃ­tica sin red del sandbox).
+  - `npm run test:pases`, `npm run test:seguridad`, `node scripts/verify-comedor-qr.mjs`, `node scripts/verify-flota.mjs` y `npm run build` (`4012` mÃ³dulos en `26.88 s`): aprobados en sandbox.
+- DB/deploy: sin cambios en Supabase, esquema, permisos, variables ni despliegues; nada pusheado ni publicado aÃºn.
+- Riesgos y limitaciones: cambios exclusivamente en archivos de test, configuraciÃ³n de Vitest y documentaciÃ³n `docs/ai`; esta rama parte de `antigravity/onboarding` (`8d5958d`), por lo que si se abre PR debe declarar dependencia de `#223` (o integrarse junto/despuÃ©s de `#223`).
+- Pendientes / siguiente responsable: decisiÃ³n de NicolÃ¡s sobre hacer commit/push de la rama y abrir PR (sin mergear a `main` sin autorizaciÃ³n expresa de publicaciÃ³n), o continuar con el Paso 2 de higiene de seguridad del repositorio.
 - Nota 2026-12-06: commit trasladado (cherry-pick `2f063d5`) a `antigravity/fix-test-timeouts` sobre `origin/main` `1718b94`, sin la parte de plantilla MCP; el chequeo completo del 2026-12-06 reprodujo 4 timeouts de 5 s en `AirportVehicleChecklist*` y `pasesA4` con la suite bajo carga.
 
-## 2026-12-07 � Antigravity corrige 	rust proxy y l�mites de OAuth en /api/mcp-oauth`r
-- Objetivo: eliminar los errores de express-rate-limit (ERR_ERL_UNEXPECTED_X_FORWARDED_FOR y ERR_ERL_FORWARDED_HEADER, 8 ocurrencias desde 2026-10-23 en logs de Vercel) y evitar que todos los clientes compartan el mismo contador de l�mite bajo la IP del proxy.
+## 2026-12-07 — Antigravity corrige 	rust proxy y límites de OAuth en /api/mcp-oauth`r
+- Objetivo: eliminar los errores de express-rate-limit (ERR_ERL_UNEXPECTED_X_FORWARDED_FOR y ERR_ERL_FORWARDED_HEADER, 8 ocurrencias desde 2026-10-23 en logs de Vercel) y evitar que todos los clientes compartan el mismo contador de límite bajo la IP del proxy.
 - Rama y base: `antigravity/fix-mcp-oauth-trust-proxy` sobre `origin/main` (`46c173d`).
-- Cambios: `server/mcp/oauth-app.js` (`app.set('trust proxy', 1)` por un solo salto de proxy de Vercel y `rateLimit.validate.forwardedHeader=false` en registro, autorizaci�n, token y revocaci�n); `tests/mcp-oauth.test.mjs` (prueba nueva que reproduce ambos errores sin el arreglo y pasa con �l).
-- Pruebas: `npm run test:mcp` 30/30 (fuera del sandbox por el servidor local); ESLint sobre archivos tocados 0 errores; sin el arreglo la prueba nueva falla con los 2 errores reales de producci�n.
-- DB/deploy: sin SQL ni cambios de variables; pendiente de autorizaci�n expresa de Nicol�s para publicar en `main`.
+- Cambios: `server/mcp/oauth-app.js` (`app.set('trust proxy', 1)` por un solo salto de proxy de Vercel y `rateLimit.validate.forwardedHeader=false` en registro, autorización, token y revocación); `tests/mcp-oauth.test.mjs` (prueba nueva que reproduce ambos errores sin el arreglo y pasa con él).
+- Pruebas: `npm run test:mcp` 30/30 (fuera del sandbox por el servidor local); ESLint sobre archivos tocados 0 errores; sin el arreglo la prueba nueva falla con los 2 errores reales de producción.
+- DB/deploy: sin SQL ni cambios de variables; pendiente de autorización expresa de Nicolás para publicar en `main`.
+
+## 2026-12-07 — Antigravity limpia advertencias triviales de ESLint
+- Objetivo: eliminar las advertencias triviales de ESLint sin alterar la lógica de recarga ni tocar hooks de otros componentes concurrentes.
+- Rama y base: `antigravity/fix-eslint-trivial` sobre `origin/main` (`85af359`).
+- Cambios:
+  - `src/views/EquipoView.jsx`: reubicación de `// eslint-disable-next-line react-hooks/exhaustive-deps` justo sobre el array de dependencias en línea 3305 (eliminando tanto la directiva sin usar como el warning duplicado sobre `load`, conservando exactamente el comportamiento documentado).
+  - `src/components/CronogramaMensual.jsx`: eliminación del escape innecesario `\/` en `</script>` dentro de la plantilla HTML de impresión.
+- Pruebas: `npm run lint` (`0` errores, bajó de `8` a `5` advertencias — las 5 restantes son `react-hooks/exhaustive-deps` en otros archivos) y `npm run build` (`4014` módulos en `14.46 s`).
+- DB/deploy: 100% frontend/lint (sin SQL ni variables); pendiente de confirmación expresa de Nicolás para publicar en `main`.
