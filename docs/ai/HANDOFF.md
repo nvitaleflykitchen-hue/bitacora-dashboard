@@ -123,3 +123,9 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - PR borrador: https://github.com/nvitaleflykitchen-hue/bitacora-dashboard/pull/225.
 - Verificación: 12/12 pruebas focalizadas (handler, PGlite y UI); npm run check completo aprobado: lint sin errores (5 advertencias preexistentes), Vitest 605 aprobadas/1 omitida, verificaciones auxiliares de accesos/MCP/pases/seguridad/comedor/flota y build aprobados. Sintaxis del handler y git diff --check correctos. No se verificaron escrituras reales ni se afirmó atomicidad entre Auth y Postgres.
 - Pendiente: aprobación de SQL y publicación; integrar PR antes de desplegar conforme AGENTS.md. No usar db push para aplicar migraciones ajenas. Verificación de producción pendiente hasta autorizar SQL.
+
+## 2026-12-07 — Horarios y observaciones de vuelos
+- Rama codex/vuelos-horario-observaciones, base 8846603; alcance: VuelosPlantilla.jsx, consultas de calendario, tests y migración de observaciones.
+- Horarios reutiliza hora_arribo/hora_salida existentes. Calendario mensual y plantilla semanal mantienen notas independientes y guardado explícito por fila; los errores conservan el borrador. Sólo se envían los campos modificados.
+- Verificación: 7 pruebas focalizadas aprobadas, ESLint sin errores y build aprobado. Tabla con desplazamiento horizontal en pantallas angostas; no hay ruta mobile independiente para esta vista.
+- SQL y publicación pendientes de aprobación. Migración agrega observaciones text nullable a ambas tablas; no cambia RLS ni grants. Aplicar antes de publicar frontend.

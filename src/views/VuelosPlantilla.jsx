@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { getSedes, getVuelosPlantilla, getVuelosCalendarioMes, getUltimoMesVuelosCalendario, crearVueloPlantilla, actualizarVueloPlantilla, eliminarVueloPlantilla } from '../lib/queries'
+import { getSedes, getVuelosPlantilla, getVuelosCalendarioMes, getUltimoMesVuelosCalendario, crearVueloPlantilla, actualizarVueloPlantilla, eliminarVueloPlantilla, actualizarVueloCalendario } from '../lib/queries'
 import { Plus, Trash2, RefreshCw, CalendarDays } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import { confirmar } from '../lib/feedback'
@@ -22,7 +22,7 @@ const INP = {
   fontFamily: 'inherit', colorScheme: 'dark', width: '100%',
 }
 
-function VueloRow({ vuelo, onSave, onDelete }) {
+function VueloRow({ vuelo, onSave, onDelete, onSaveDetalles }) {
   const [form, setForm] = useState({
     vuelo_codigo: vuelo.vuelo_codigo || '',
     destino: vuelo.destino || '',
@@ -40,15 +40,63 @@ function VueloRow({ vuelo, onSave, onDelete }) {
   }
 
   return (
-    <div style={{ display:'grid', gridTemplateColumns:'110px 1fr 1fr 32px', gap:8, alignItems:'center', padding:'0.4rem 0', borderBottom:'1px solid rgba(255,255,255,0.04)' }}>
-      <input style={INP} value={form.vuelo_codigo} onChange={e=>set('vuelo_codigo', e.target.value.toUpperCase())} onBlur={handleBlurSave} placeholder="Código" />
-      <input style={INP} value={form.destino} onChange={e=>set('destino', e.target.value.toUpperCase())} onBlur={handleBlurSave} placeholder="Destino" />
-      <input style={INP} value={form.aerolinea} onChange={e=>set('aerolinea', e.target.value)} onBlur={handleBlurSave} placeholder="Aerolínea" />
-      <button onClick={()=>onDelete(vuelo.id)} className="btn-ghost" style={{ padding:'0.3rem', color:'var(--alert)' }} title="Eliminar">
+    <tr style={{borderBottom:'1px solid var(--border)'}}>
+      <td style={{padding:8,verticalAlign:'top'}}><input aria-label={`Código ${vuelo.vuelo_codigo}`} style={INP} value={form.vuelo_codigo} onChange={e=>set('vuelo_codigo', e.target.value.toUpperCase())} onBlur={handleBlurSave} placeholder="Código" /></td>
+      <td style={{padding:8,verticalAlign:'top'}}><input aria-label={`Destino ${vuelo.vuelo_codigo}`} style={INP} value={form.destino} onChange={e=>set('destino', e.target.value.toUpperCase())} onBlur={handleBlurSave} placeholder="Destino" /></td>
+      <td style={{padding:8,verticalAlign:'top'}}><input aria-label={`Aerolínea ${vuelo.vuelo_codigo}`} style={INP} value={form.aerolinea} onChange={e=>set('aerolinea', e.target.value)} onBlur={handleBlurSave} placeholder="Aerolínea" /></td>
+      <DetallesVuelo vuelo={vuelo} onSave={onSaveDetalles}/>
+      <td style={{padding:8,verticalAlign:'top'}}><button onClick={()=>onDelete(vuelo.id)} className="btn-ghost" style={{ padding:'0.3rem', color:'var(--alert)' }} title="Eliminar">
         <Trash2 size={13}/>
-      </button>
-    </div>
+      </button></td>
+    </tr>
   )
+}
+
+function DetallesVuelo({ vuelo, onSave }) {
+  const initial = { hora_arribo:(vuelo.hora_arribo || '').slice(0,5), hora_salida:(vuelo.hora_salida || '').slice(0,5), observaciones:vuelo.observaciones || '' }
+  const [form,setForm] = useState(initial)
+  const [saved,setSaved] = useState(initial)
+  const [saving,setSaving] = useState(false)
+  const [error,setError] = useState('')
+  const [success,setSuccess] = useState(false)
+  useEffect(() => {
+    const next = {hora_arribo:(vuelo.hora_arribo || '').slice(0,5),hora_salida:(vuelo.hora_salida || '').slice(0,5),observaciones:vuelo.observaciones || ''}
+    setForm(next); setSaved(next)
+  }, [vuelo.id,vuelo.hora_arribo,vuelo.hora_salida,vuelo.observaciones])
+  const dirty = Object.keys(form).some(k=>form[k]!==saved[k])
+  const change = (key,value) => { setForm(f=>({...f,[key]:value})); setSuccess(false) }
+  const save = async () => {
+    if (!dirty || saving) return
+    setSaving(true); setError(''); setSuccess(false)
+    const patch = Object.fromEntries(Object.entries(form).filter(([k,v])=>v!==saved[k]).map(([k,v])=>[k,k.startsWith('hora_') ? (v || null) : v]))
+    try { await onSave(vuelo.id,patch); setSaved({...form}); setSuccess(true) }
+    catch (e) { setError(e.message || 'No se pudo guardar. Reintentá.') }
+    finally { setSaving(false) }
+  }
+  return <>
+    <td style={{padding:8,minWidth:160,verticalAlign:'top'}}>
+      {['hora_arribo','hora_salida'].map((key,i)=><label key={key} style={{display:'flex',alignItems:'center',gap:6,marginBottom:5}}>
+        <span style={{width:45,color:'var(--text-dim)'}}>{i===0 ? 'Arribo' : 'Salida'}</span>
+        <input type="time" aria-label={`${i===0 ? 'Arribo' : 'Salida'} ${vuelo.vuelo_codigo}`} value={form[key]} disabled={saving} onChange={e=>change(key,e.target.value)} style={{...INP,width:105,colorScheme:'normal'}}/>
+      </label>)}
+    </td>
+    <td style={{padding:8,minWidth:220,verticalAlign:'top'}}><textarea aria-label={`Observaciones ${vuelo.vuelo_codigo}`} placeholder="Agregar observaciones" rows={2} maxLength={2000} style={{...INP,resize:'vertical',minHeight:65}} value={form.observaciones} disabled={saving} onChange={e=>change('observaciones',e.target.value)}/></td>
+    <td style={{padding:8,minWidth:110,verticalAlign:'top'}}>
+      <button type="button" className="btn-primary" aria-label={`Guardar ${vuelo.vuelo_codigo}`} disabled={!dirty || saving} onClick={save}>{saving ? 'Guardando…' : 'Guardar'}</button>
+      {error && <p role="alert" style={{color:'var(--alert)',maxWidth:200}}>{error}</p>}
+      {success && <span role="status" style={{display:'block',color:'var(--phosphor)'}}>Guardado</span>}
+    </td>
+  </>
+}
+
+function TablaDetallesVuelos({ vuelos, onSave, onSaveIdentity, onDelete }) {
+  return <div style={{overflowX:'auto'}}><table style={{width:'100%',minWidth:820,borderCollapse:'collapse',fontSize:'0.75rem',color:'var(--text)',textAlign:'left'}}>
+    <thead><tr>{['Vuelo','Destino','Aerolínea','Horarios','Observaciones','Acciones',...(onDelete ? ['Eliminar'] : [])].map(label=><th key={label} scope="col" style={{padding:8,color:'var(--text-dim)'}}>{label}</th>)}</tr></thead>
+    <tbody>{vuelos.map(v=>onDelete ? <VueloRow key={v.id} vuelo={v} onSave={onSaveIdentity} onSaveDetalles={onSave} onDelete={onDelete}/> : <tr key={v.id} style={{borderBottom:'1px solid var(--border)'}}>
+      <td style={{padding:8,verticalAlign:'top'}}><strong>{v.vuelo_codigo}</strong></td><td style={{padding:8,verticalAlign:'top'}}>{v.destino || '—'}</td><td style={{padding:8,verticalAlign:'top'}}>{v.aerolinea || '—'}</td>
+      <DetallesVuelo vuelo={v} onSave={onSave}/>
+    </tr>)}</tbody>
+  </table></div>
 }
 
 export default function VuelosPlantilla() {
@@ -135,6 +183,16 @@ export default function VuelosPlantilla() {
     loadVuelos()
   }
 
+  const handleSaveCalendario = async (id, form) => {
+    await actualizarVueloCalendario(id, sedeId, form)
+    setCalendario(rows=>rows.map(row=>row.id===id ? {...row,...form} : row))
+  }
+
+  const handleSaveDetalles = async (id, form) => {
+    await actualizarVueloPlantilla(id, form)
+    setVuelos(rows=>rows.map(row=>row.id===id ? {...row,...form} : row))
+  }
+
   const handleDelete = async (id) => {
     if (!await confirmar({ mensaje: '¿Eliminar este vuelo de la plantilla?', peligro: true, confirmText: 'Eliminar' })) return
     await eliminarVueloPlantilla(id)
@@ -199,7 +257,7 @@ export default function VuelosPlantilla() {
                       {Array.from({ length:diasDelMes }, (_, index) => index + 1).map(day => <button type="button" key={day} onClick={() => setDiaMes(day)} style={{ padding:'6px 4px', borderRadius:4, cursor:'pointer', background:day === diaMes ? 'rgba(57,255,20,0.15)' : 'rgba(255,255,255,0.04)', color:day === diaMes ? 'var(--phosphor)' : 'var(--text-dim)', border:day === diaMes ? '1px solid rgba(57,255,20,0.35)' : '1px solid rgba(255,255,255,0.08)', fontSize:'0.68rem' }}>{day}<span style={{ display:'block', fontSize:'0.59rem' }}>{counts[day] || '—'}</span></button>)}
                     </div>
                     <h3 style={{ color:'var(--text)', fontSize:'0.82rem', fontWeight:700, marginBottom:8 }}>{new Date(`${fechaSel}T00:00:00Z`).toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long', timeZone:'UTC' })} · {vuelosFecha.length} vuelos</h3>
-                    {vuelosFecha.length ? vuelosFecha.map(v => <div key={v.id} style={{ display:'grid', gridTemplateColumns:'120px 1fr 1fr', gap:10, padding:'9px 10px', borderBottom:'1px solid rgba(255,255,255,0.06)', color:'var(--text)', fontSize:'0.75rem' }}><strong>{v.vuelo_codigo}</strong><span>{v.destino || '—'}</span><span>{v.aerolinea || '—'}</span></div>) : <p style={{ color:'var(--text-dim)', fontSize:'0.75rem' }}>No hay vuelos cargados para esta fecha.</p>}
+                    {vuelosFecha.length ? <TablaDetallesVuelos vuelos={vuelosFecha} onSave={handleSaveCalendario}/> : <p style={{ color:'var(--text-dim)', fontSize:'0.75rem' }}>No hay vuelos cargados para esta fecha.</p>}
                   </>}
                 </>
               )}
@@ -231,11 +289,7 @@ export default function VuelosPlantilla() {
                 {vuelosDia.length === 0 ? (
                   <p style={{ color:'var(--text-dim)', fontSize:'0.75rem', padding:'0.5rem 0' }}>Sin vuelos programados para este día.</p>
                 ) : (
-                  <div>
-                    {vuelosDia.map(v => (
-                      <VueloRow key={v.id} vuelo={v} onSave={handleSave} onDelete={handleDelete} />
-                    ))}
-                  </div>
+                  <TablaDetallesVuelos vuelos={vuelosDia} onSave={handleSaveDetalles} onSaveIdentity={handleSave} onDelete={handleDelete}/>
                 )}
                 <button onClick={handleAdd} disabled={adding} className="btn-primary"
                   style={{ display:'flex', alignItems:'center', gap:5, fontSize:'0.7rem', padding:'0.4rem 0.9rem', marginTop:'0.75rem' }}>
