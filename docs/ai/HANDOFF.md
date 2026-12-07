@@ -112,3 +112,13 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `src/components/CambiarContrasena.test.jsx`: prueba unitaria que verifica que el mensaje del servidor se renderiza en pantalla ante un HTTP 400.
 - Pruebas: ESLint (`0` errores), Vitest (`CambiarContrasena.test.jsx` y `passwordChangeServer.test.js`: `6/6` aprobados) y `npm run build` (`4014` módulos).
 - DB/deploy: 100% frontend (sin cambios SQL ni de Edge Functions); pendiente de autorización expresa de Nicolás para publicar en `main`.
+
+## 2026-12-07 — Codex: finalización del cambio obligatorio
+
+- Base: origin/main 6e05439; rama codex/fix-password-completion, worktree independiente.
+- Alcance: handler de cambiar-clave-obligatoria, passwordChangeServer.test.js, nueva prueba PGlite de permisos, migración de grants por columna y documentación de diagnóstico.
+- Revisión de concurrencia: PRs abiertos 223, 173, 162, 146, 142, 105; sin cambios funcionales solapados observados. Se conserva CambiarContrasena.jsx de main.
+- Diagnóstico confirmado en producción mediante lectura: falta UPDATE para service_role; error 42501 correlacionado con 409. Sin escrituras de DB ni despliegues autorizados todavía.
+- Propuesta: grant de dos columnas; CAS conservado, activo requerido al completar, errores de DB y conflictos diferenciados con logs sin secretos. Reparación individual fuera de Git para evitar datos personales.
+- Verificación focalizada: 12/12 pruebas aprobadas (handler, PGlite y UI); build aprobado; sintaxis del handler y ESLint de tests aprobados. Chequeo general en curso antes de integración.
+- Pendiente: aprobación de SQL y publicación; integrar PR antes de desplegar conforme AGENTS.md. No usar db push para aplicar migraciones ajenas. Verificación de producción pendiente hasta autorizar SQL.
