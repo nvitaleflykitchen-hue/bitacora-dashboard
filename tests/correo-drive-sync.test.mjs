@@ -88,5 +88,6 @@ test('createDriveSyncHandler rechaza sin token y guarda correos nuevos de Drive'
   assert.equal(okRes.body.carpeta, 'enviados')
   assert.equal(okRes.body.tipo, 'presupuesto')
   assert.equal(inserted[0].ai_modelo, 'drive-sync')
-  assert.equal(inserted[0].original_path, 'https://drive.google.com/file/d/abc123/view')
+  assert.equal(inserted[0].original_path, `b1/${inserted[0].id}/original.eml`)
+  assert.deepEqual(inserted[0].referencias, ['https://drive.google.com/file/d/abc123/view'])
 })

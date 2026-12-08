@@ -112,21 +112,25 @@ export function createDriveSyncHandler({ env = process.env, supabaseFactory } = 
       return
     }
 
+    const correoId = crypto.randomUUID()
+    const storagePath = `${targetBuzon.id}/${correoId}/original.eml`
+    const driveRefs = /^https:\/\//i.test(normalized.original_path) ? [normalized.original_path] : []
+
     const { data: inserted, error: insertErr } = await db
       .from('correos')
       .insert({
-        id: crypto.randomUUID(),
+        id: correoId,
         buzon_id: targetBuzon.id,
         carpeta: normalized.carpeta,
         sha256: normalized.sha256,
         message_id: normalized.message_id,
-        referencias: [],
+        referencias: driveRefs,
         asunto: normalized.asunto,
         remitente: normalized.remitente,
         destinatarios: normalized.destinatarios,
         fecha_correo: normalized.fecha_correo,
         cuerpo: normalized.cuerpo,
-        original_path: normalized.original_path,
+        original_path: storagePath,
         adjuntos: normalized.adjuntos,
         estado: 'pendiente',
         tipo,

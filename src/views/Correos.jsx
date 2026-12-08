@@ -175,9 +175,12 @@ export function CorreoDetail({ id, plans = [], destinations, canReview, onClose,
         </div>}
       </div>
       <div className="flex gap-2 flex-wrap">
-        <button type="button" className="btn-ghost" disabled={busy} onClick={() => download(message.original_path, `${message.asunto}.eml`)}>
-          {/^https:\/\//i.test(String(message.original_path || '')) ? 'Abrir archivo en Google Drive' : 'Descargar correo original'}
-        </button>
+        {(() => {
+          const driveLink = (Array.isArray(message.referencias) ? message.referencias : []).find(ref => /^https:\/\//i.test(String(ref || ''))) || (/^https:\/\//i.test(String(message.original_path || '')) ? message.original_path : '')
+          return <button type="button" className="btn-ghost" disabled={busy} onClick={() => download(driveLink || message.original_path, `${message.asunto}.eml`)}>
+            {driveLink ? 'Abrir archivo en Google Drive' : 'Descargar correo original'}
+          </button>
+        })()}
         {message.adjuntos.map(file => <button type="button" className="btn-ghost" key={file.path} disabled={busy} onClick={() => download(file.path, file.nombre)}>{file.nombre} · {Math.ceil(file.bytes / 1024)} KB</button>)}
       </div>
       <details><summary className="cursor-pointer">Leer mensaje</summary><pre className="mt-3 text-sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit' }}>{message.cuerpo || 'El mensaje no contiene texto legible. Descargá el original.'}</pre></details>
