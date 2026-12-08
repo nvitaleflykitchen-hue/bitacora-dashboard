@@ -1,5 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckCircle2, Clock, AlertTriangle, FileText, RefreshCw, ChevronDown, ChevronUp, ShieldCheck, Calendar, Award } from 'lucide-react'
+import {
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  FileText,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Calendar,
+  Award,
+  Camera,
+  Upload,
+  Sparkles,
+  GraduationCap,
+  ExternalLink,
+  X,
+} from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import {
   listPrivatePlans,
@@ -10,7 +29,11 @@ import {
   latestProgress,
   privatePlanDayStatus,
   summarizePrivatePlan,
+  listPlanTrainings,
+  uploadPrivateEvidenceFile,
+  computePlanAchievements,
 } from '../lib/privatePlans'
+import { getMendozaPill } from '../lib/mendozaPills'
 import './PlanesPrivados.css'
 
 const STATES = {
@@ -40,7 +63,33 @@ const TRANSFER_FRONTS = [
   { frente: 'Gestión económica', etapaRef: 5 },
 ]
 
-function ProgressForm({ item, planId, supervisor, onSaved }) {
+function renderEvidence(text) {
+  const value = String(text || '').trim()
+  if (!value) return null
+  const urlMatch = value.match(/https?:\/\/[^\s)]+/g)
+  if (!urlMatch) return <p className="pp-evidence"><strong>Evidencia: </strong>{value}</p>
+  const firstUrl = urlMatch[0]
+  const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(firstUrl)
+  return (
+    <div className="pp-evidence-box">
+      <p className="pp-evidence"><strong>Evidencia: </strong>{value}</p>
+      <div className="pp-evidence-links">
+        {urlMatch.map(url => (
+          <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="pp-evidence-link">
+            <ExternalLink size={12} /> Abrir archivo / enlace
+          </a>
+        ))}
+      </div>
+      {isImage && (
+        <a href={firstUrl} target="_blank" rel="noopener noreferrer" className="pp-evidence-thumb">
+          <img src={firstUrl} alt="Evidencia adjunta" loading="lazy" />
+        </a>
+      )}
+    </div>
+  )
+}
+
+function ProgressForm({ item, planId, supervisor, prefill, onSaved }) {
   const initialState = item.latest?.estado && item.latest.estado !== 'validado' ? item.latest.estado : 'en_curso'
   const [form, setForm] = useState({
     estado: initialState,
@@ -49,8 +98,22 @@ function ProgressForm({ item, planId, supervisor, onSaved }) {
     evidencia: '',
   })
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const photoInputRef = useRef(null)
+  const docInputRef = useRef(null)
   const set = (key, value) => setForm(previous => ({ ...previous, [key]: value }))
+
+  useEffect(() => {
+    if (!prefill || prefill.itemId !== item.id) return
+    setForm(previous => ({
+      ...previous,
+      estado: supervisor ? 'validado' : 'presentado',
+      progreso: 100,
+      detalle: prefill.detalle || previous.detalle,
+      evidencia: prefill.evidencia || previous.evidencia,
+    }))
+  }, [prefill, item.id, supervisor])
 
   const applyPreset = pct => {
     setForm(previous => ({
@@ -62,6 +125,27 @@ function ProgressForm({ item, planId, supervisor, onSaved }) {
           ? 'en_curso'
           : previous.estado,
     }))
+  }
+
+  const handleFileUpload = async event => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setError('')
+    try {
+      const uploaded = await uploadPrivateEvidenceFile(planId, item.id, file)
+      setForm(previous => ({
+        ...previous,
+        evidencia: previous.evidencia
+          ? `${previous.evidencia}\n${uploaded.name}: ${uploaded.url}`
+          : `${uploaded.name}: ${uploaded.url}`,
+      }))
+    } catch (err) {
+      setError(err?.message || 'No se pudo subir el archivo. Podés pegar un enlace directo en Evidencia.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   const submit = async event => {
@@ -87,7 +171,7 @@ function ProgressForm({ item, planId, supervisor, onSaved }) {
           <button
             key={pct}
             type="button"
-            disabled={busy}
+            disabled={busy || uploading}
             onClick={() => applyPreset(pct)}
             className={Number(form.progreso) === pct ? 'pp-preset active' : 'pp-preset'}
           >
@@ -132,12 +216,46 @@ function ProgressForm({ item, planId, supervisor, onSaved }) {
           onChange={e => set('detalle', e.target.value)}
         />
       </label>
+      <div className="pp-upload-row">
+        <span>Adjuntar foto o documento:</span>
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          onChange={handleFileUpload}
+        />
+        <input
+          ref={docInputRef}
+          type="file"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,image/*"
+          className="sr-only"
+          onChange={handleFileUpload}
+        />
+        <button
+          type="button"
+          className="btn-ghost"
+          disabled={busy || uploading}
+          onClick={() => photoInputRef.current?.click()}
+        >
+          <Camera size={13} /> {uploading ? 'Subiendo…' : 'Subir foto'}
+        </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          disabled={busy || uploading}
+          onClick={() => docInputRef.current?.click()}
+        >
+          <Upload size={13} /> {uploading ? 'Subiendo…' : 'Subir documento'}
+        </button>
+      </div>
       <label>
         Evidencia o referencia verificable
         <textarea
           maxLength={5000}
           rows={2}
-          placeholder="Link, ticket, documento o verificación en terreno…"
+          placeholder="Link, foto/documento subido, ticket o verificación en terreno…"
           required={form.estado === 'validado'}
           value={form.evidencia}
           disabled={busy}
@@ -148,15 +266,19 @@ function ProgressForm({ item, planId, supervisor, onSaved }) {
         <p className="pp-hint">Para validar, indicá 100 % de avance y la evidencia revisada.</p>
       )}
       {error && <p role="alert">{error}</p>}
-      <button className="btn-primary" disabled={busy}>
+      <button className="btn-primary" disabled={busy || uploading}>
         {busy ? 'Guardando…' : 'Registrar avance'}
       </button>
     </form>
   )
 }
 
-function Item({ item, plan, updates, supervisor, currentDay, onSaved }) {
+function Item({ item, plan, updates, supervisor, currentDay, prefill, forceOpen, onSaved }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (forceOpen) setOpen(true)
+  }, [forceOpen])
+
   const history = updates.filter(row => row.entregable_id === item.id)
   const statusKey = item.latest?.estado || 'pendiente'
   const progress = Number(item.latest?.progreso) || 0
@@ -194,7 +316,7 @@ function Item({ item, plan, updates, supervisor, currentDay, onSaved }) {
       </button>
       {open && (
         <div className="private-plan-item-body">
-          <ProgressForm item={item} planId={plan.id} supervisor={supervisor} onSaved={onSaved} />
+          <ProgressForm item={item} planId={plan.id} supervisor={supervisor} prefill={prefill} onSaved={onSaved} />
           <h4>Historial de avances y devoluciones ({history.length})</h4>
           {!history.length && <p className="pp-muted">Todavía no hay avances registrados.</p>}
           {history.map(update => (
@@ -204,9 +326,7 @@ function Item({ item, plan, updates, supervisor, currentDay, onSaved }) {
                 <small>{new Date(update.created_at).toLocaleString('es-AR')}</small>
               </div>
               <p>{update.detalle}</p>
-              {update.evidencia && (
-                <p className="pp-evidence"><strong>Evidencia: </strong>{update.evidencia}</p>
-              )}
+              {update.evidencia && renderEvidence(update.evidencia)}
             </div>
           ))}
         </div>
@@ -236,11 +356,14 @@ function PrivatePlansContent() {
   const selection = useRef(null)
   const [detail, setDetail] = useState(null)
   const [document, setDocument] = useState(null)
+  const [trainings, setTrainings] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [activeStage, setActiveStage] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
+  const [pillDayOffset, setPillDayOffset] = useState(0)
+  const [prefill, setPrefill] = useState(null)
   const request = useRef(0)
   const docRequest = useRef(0)
 
@@ -263,19 +386,26 @@ function PrivatePlansContent() {
         setSelected(null)
         setDetail(null)
         setDocument(null)
+        setTrainings([])
         return
       }
-      const data = await getPrivatePlan(target.id)
+      const isMdz = /mendoza|misi[oó]n/i.test(`${target.titulo} ${target.objetivo}`)
+      const [data, trainingRows] = await Promise.all([
+        getPrivatePlan(target.id),
+        listPlanTrainings(target.fecha_inicio, isMdz ? 'mendoza' : ''),
+      ])
       if (current !== request.current) return
       selection.current = target.id
       setSelected(target.id)
       setDetail(data)
+      setTrainings(trainingRows || [])
       setDocument(previous => (data.documents.some(row => row.id === previous?.id) ? previous : null))
     } catch {
       if (current === request.current) {
         setPlans([])
         setDetail(null)
         setDocument(null)
+        setTrainings([])
         setError('No se pudo consultar el plan privado. Verificá tu conexión o acceso.')
       }
     } finally {
@@ -287,6 +417,7 @@ function PrivatePlansContent() {
     setDetail(null)
     setDocument(null)
     setPlans([])
+    setTrainings([])
     refresh()
     return invalidateRequests
   }, [refresh, invalidateRequests])
@@ -320,6 +451,10 @@ function PrivatePlansContent() {
     () => (plan ? summarizePrivatePlan(items, plan.etapas || []) : null),
     [items, plan]
   )
+  const achievements = useMemo(
+    () => (summary ? computePlanAchievements(summary, items, detail?.updates || []) : []),
+    [summary, items, detail]
+  )
 
   const currentStageNumber = useMemo(() => {
     if (!plan?.etapas?.length || !dayStatus) return 1
@@ -328,7 +463,6 @@ function PrivatePlansContent() {
   }, [plan, dayStatus])
 
   const selectedStage = activeStage ?? currentStageNumber
-
   const stageObj = plan?.etapas?.find(s => s.numero === selectedStage) || null
   const isMendoza = Boolean(plan && /mendoza|misi[oó]n/i.test(`${plan.titulo} ${plan.objetivo}`))
   const isSupervisor = detail?.member?.acceso === 'supervisor'
@@ -353,11 +487,35 @@ function PrivatePlansContent() {
     }))
   }, [detail, items])
 
-  const trainingCount = summary ? summary.byStage.filter(s => s.hasTrainingDone).length : 0
+  const completedTrainings = trainings.filter(t => t.estado === 'realizada').length
+  const trainingCount = Math.max(
+    summary ? summary.byStage.filter(s => s.hasTrainingDone).length : 0,
+    completedTrainings
+  )
   const blockedCount = summary?.counts?.bloqueado || 0
   const overdueCount = dayStatus
     ? items.filter(i => i.dia_limite < dayStatus.currentDay && !['validado', 'presentado'].includes(i.latest?.estado)).length
     : 0
+
+  const shownPillDay = dayStatus
+    ? Math.min(180, Math.max(1, dayStatus.currentDay + pillDayOffset))
+    : 1
+  const dailyPill = isMendoza ? getMendozaPill(shownPillDay) : ''
+
+  const linkTrainingToItem = training => {
+    const targetItem =
+      items.find(i => i.etapa === selectedStage && /capacitaci[oó]n|formaci[oó]n/i.test(i.titulo || '')) ||
+      items.find(i => /capacitaci[oó]n|formaci[oó]n/i.test(i.titulo || ''))
+    if (!targetItem) return
+    setActiveStage(targetItem.etapa)
+    setStatusFilter('')
+    setPrefill({
+      itemId: targetItem.id,
+      nonce: Date.now(),
+      detalle: `Capacitación vinculada desde T+D: "${training.titulo}" (${training.fecha}), dictada por ${training.instructor_nombre || 'instructor designado'}.`,
+      evidencia: `Módulo Capacitaciones · ${training.titulo} · ${training.fecha} · Estado: ${training.estado || 'registrada'}`,
+    })
+  }
 
   return (
     <section className="private-plans">
@@ -389,6 +547,7 @@ function PrivatePlansContent() {
                   setDetail(null)
                   setDocument(null)
                   setActiveStage(null)
+                  setPillDayOffset(0)
                   selection.current = e.target.value
                   setSelected(e.target.value)
                   refresh()
@@ -412,6 +571,45 @@ function PrivatePlansContent() {
 
       {plan && detail && dayStatus && summary && (
         <>
+          {/* Píldora diaria de conducción + estímulo */}
+          {dailyPill && (
+            <section className="pp-pill-banner" aria-label="Píldora diaria de conducción">
+              <div className="pp-pill-content">
+                <div className="pp-pill-badge">
+                  <Sparkles size={14} />
+                  <strong>PÍLDORA DE CONDUCCIÓN · DÍA {shownPillDay}</strong>
+                  {shownPillDay === dayStatus.currentDay && <span className="pp-pill-today">HOY</span>}
+                </div>
+                <p className="pp-pill-quote">“{dailyPill}”</p>
+              </div>
+              <div className="pp-pill-nav">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-label="Día anterior"
+                  disabled={shownPillDay <= 1}
+                  onClick={() => setPillDayOffset(o => o - 1)}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                {pillDayOffset !== 0 && (
+                  <button type="button" className="btn-ghost" onClick={() => setPillDayOffset(0)}>
+                    Hoy
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-label="Día siguiente"
+                  disabled={shownPillDay >= 180}
+                  onClick={() => setPillDayOffset(o => o + 1)}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* Dashboard de 4 tarjetas KPI */}
           <div className="pp-kpis" role="region" aria-label="Tablero de avance del plan">
             <article className="pp-kpi-card pp-kpi-phosphor">
@@ -455,31 +653,36 @@ function PrivatePlansContent() {
             </article>
 
             <article className="pp-kpi-card pp-kpi-warn">
-              <div className="pp-kpi-label"><AlertTriangle size={13} /> ESTADO Y RIESGOS</div>
-              <div className="pp-kpi-stats">
-                <span>En curso: <strong>{summary.counts.en_curso}</strong></span>
-                <span>Presentados: <strong style={{ color: '#FACC15' }}>{summary.counts.presentado}</strong></span>
-                <span>Bloqueados: <strong style={{ color: blockedCount ? '#FF5A5A' : 'inherit' }}>{blockedCount}</strong></span>
-                <span>Vencidos: <strong style={{ color: overdueCount ? '#FF5A5A' : 'inherit' }}>{overdueCount}</strong></span>
+              <div className="pp-kpi-label"><AlertTriangle size={13} /> AUTOGESTIÓN Y LOGROS</div>
+              <div className="pp-achievements">
+                {achievements.map(a => (
+                  <span key={a.id} className={`pp-ach${a.done ? ' done' : ''}`} title={a.detail}>
+                    {a.done ? '✓' : '○'} {a.label}
+                  </span>
+                ))}
               </div>
               <small>
-                Revisión semanal de avances y bloqueos · Controles obligatorios: 100% exigido
+                En curso: {summary.counts.en_curso} · Presentados: {summary.counts.presentado} · Bloqueados: {blockedCount} · Vencidos: {overdueCount}
               </small>
             </article>
 
             <article className="pp-kpi-card pp-kpi-gold">
               <div className="pp-kpi-label"><Award size={13} /> RITMO Y FORMACIÓN</div>
               <div className="pp-kpi-big" style={{ fontSize: '1.35rem' }}>
-                {trainingCount} <span>/ {plan.etapas.length} Etapas</span>
+                {trainingCount} <span>/ {plan.etapas.length} Meses</span>
               </div>
-              <p className="pp-kpi-sub">1 acción formativa / mes obligatoria</p>
+              <p className="pp-kpi-sub">
+                {trainings.length > 0
+                  ? `${trainings.length} capacitación(es) en T+D (${completedTrainings} realizadas)`
+                  : '1 acción formativa / mes obligatoria'}
+              </p>
               <small>
                 {stageObj ? `Actual: ${stageObj.formacion}` : 'Devolución mensual con Coordinación y RR. HH.'}
               </small>
             </article>
           </div>
 
-          {/* Barra de Documentos de referencia */}
+          {/* Barra de Documentos de referencia (abren en modal para no tapar el tablero) */}
           <div className="pp-docs-bar">
             <span className="pp-docs-label"><FileText size={13} /> Documentos del plan:</span>
             <div className="private-plan-documents">
@@ -488,32 +691,13 @@ function PrivatePlansContent() {
                   type="button"
                   className={document?.id === row.id ? 'btn-primary' : 'btn-ghost'}
                   key={row.id}
-                  onClick={() => (document?.id === row.id ? setDocument(null) : openDocument(row.id))}
+                  onClick={() => openDocument(row.id)}
                 >
                   {row.titulo}{row.audiencia === 'supervisores' ? ' · Supervisores' : ''}
                 </button>
               ))}
             </div>
           </div>
-
-          {document && (
-            <article className="private-plan-document">
-              <header>
-                <h3>{document.titulo}</h3>
-                <div className="pp-doc-actions">
-                  {document.archivo_base64 && (
-                    <button type="button" className="btn-ghost" onClick={() => downloadDocument(document)}>
-                      Descargar original
-                    </button>
-                  )}
-                  <button type="button" className="btn-ghost" onClick={() => setDocument(null)}>
-                    Cerrar documento
-                  </button>
-                </div>
-              </header>
-              <div>{document.contenido}</div>
-            </article>
-          )}
 
           {/* Selector interactivo de Etapas (180 días) */}
           <div className="pp-stages-wrap">
@@ -615,6 +799,8 @@ function PrivatePlansContent() {
                     updates={detail.updates}
                     supervisor={isSupervisor}
                     currentDay={dayStatus.currentDay}
+                    prefill={prefill}
+                    forceOpen={prefill?.itemId === item.id ? prefill.nonce : 0}
                     onSaved={refresh}
                   />
                 ))
@@ -622,6 +808,41 @@ function PrivatePlansContent() {
             </section>
 
             <aside className="pp-side-col">
+              {/* Cruce automático con Capacitaciones (T+D) */}
+              <section className="pp-side-card">
+                <div className="pp-side-head">
+                  <GraduationCap size={15} style={{ color: '#facc15' }} />
+                  <h3>CAPACITACIONES (T+D)</h3>
+                </div>
+                <p className="pp-muted">
+                  Cursos registrados en Capacitaciones desde el inicio del plan. Podés vincularlos directo al entregable de formación.
+                </p>
+                {trainings.length === 0 ? (
+                  <p className="pp-muted" style={{ marginTop: 8 }}>
+                    Sin capacitaciones registradas desde {privatePlanDate(plan.fecha_inicio, 1)}.
+                  </p>
+                ) : (
+                  <div className="pp-training-list">
+                    {trainings.slice(0, 5).map(t => (
+                      <div key={t.id} className="pp-training-item">
+                        <div className="pp-activity-top">
+                          <strong>{t.titulo}</strong>
+                          <span className="pp-transfer-pill">{t.estado || 'registrada'}</span>
+                        </div>
+                        <small>{t.fecha} · {t.instructor_nombre || 'Sin instructor'}{t.sedes?.nombre ? ` · ${t.sedes.nombre}` : ''}</small>
+                        <button
+                          type="button"
+                          className="btn-ghost pp-link-btn"
+                          onClick={() => linkTrainingToItem(t)}
+                        >
+                          Vincular al entregable de formación
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               {isMendoza && (
                 <section className="pp-side-card">
                   <div className="pp-side-head">
@@ -677,6 +898,34 @@ function PrivatePlansContent() {
             </aside>
           </div>
         </>
+      )}
+
+      {/* Modal limpio para leer/descargar documentos sin ocultar el tablero */}
+      {document && (
+        <div className="modal-overlay" onClick={() => setDocument(null)}>
+          <article
+            role="dialog"
+            aria-modal="true"
+            aria-label={document.titulo}
+            className="private-plan-document pp-doc-modal"
+            onClick={e => e.stopPropagation()}
+          >
+            <header>
+              <h3>{document.titulo}</h3>
+              <div className="pp-doc-actions">
+                {document.archivo_base64 && (
+                  <button type="button" className="btn-ghost" onClick={() => downloadDocument(document)}>
+                    Descargar original
+                  </button>
+                )}
+                <button type="button" className="btn-ghost" onClick={() => setDocument(null)}>
+                  <X size={14} /> Cerrar documento
+                </button>
+              </div>
+            </header>
+            <div className="pp-doc-body">{document.contenido}</div>
+          </article>
+        </div>
       )}
     </section>
   )

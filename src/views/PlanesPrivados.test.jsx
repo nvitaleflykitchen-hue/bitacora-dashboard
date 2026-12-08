@@ -5,7 +5,7 @@ import PlanesPrivados from './PlanesPrivados'
 import * as api from '../lib/privatePlans'
 const auth=vi.hoisted(()=>({user:{id:'member'}}))
 vi.mock('../lib/auth',()=>({useAuth:()=>auth}))
-vi.mock('../lib/privatePlans',async importOriginal=>({...await importOriginal(),listPrivatePlans:vi.fn(),getPrivatePlan:vi.fn(),readPrivateDocument:vi.fn(),addPrivateProgress:vi.fn()}))
+vi.mock('../lib/privatePlans',async importOriginal=>({...await importOriginal(),listPrivatePlans:vi.fn(),getPrivatePlan:vi.fn(),readPrivateDocument:vi.fn(),addPrivateProgress:vi.fn(),listPlanTrainings:vi.fn(),uploadPrivateEvidenceFile:vi.fn()}))
 const plan={id:'plan',titulo:'Plan de prueba',objetivo:'Objetivo de prueba',fecha_inicio:'2026-12-07',duracion_dias:180,etapas:[{numero:1,titulo:'Diagnóstico',desde:1,hasta:30,formacion:'Inducción'}]}
 const detail=()=>({member:{acceso:'participante'},items:[{id:'item',etapa:1,titulo:'Mapa de procesos',dia_limite:30}],updates:[],documents:[{id:'personal',titulo:'Plan personal',audiencia:'todos'}]})
 beforeEach(()=>{
@@ -13,6 +13,8 @@ beforeEach(()=>{
  api.listPrivatePlans.mockResolvedValue([plan]);api.getPrivatePlan.mockResolvedValue(detail())
  api.readPrivateDocument.mockResolvedValue({id:'personal',titulo:'Plan personal',contenido:'Texto privado de prueba'})
  api.addPrivateProgress.mockResolvedValue({id:'new'})
+ api.listPlanTrainings.mockResolvedValue([])
+ api.uploadPrivateEvidenceFile.mockResolvedValue({name:'foto.jpg',url:'https://example.invalid/foto.jpg',isImage:true})
 })
 afterEach(cleanup)
 it('ofrece sólo documentos autorizados y el participante no puede validar',async()=>{
@@ -65,4 +67,24 @@ it('muestra cuenta regresiva, tablero de avance y atajos rápidos de progreso',a
  fireEvent.click(screen.getByRole('button',{name:'100% (Listo)'}))
  expect(screen.getByLabelText('Avance informado (%)')).toHaveValue(100)
  expect(screen.getByLabelText('Estado')).toHaveValue('presentado')
+})
+
+it('muestra píldora diaria de Misión Mendoza, vincula capacitaciones de T+D y adjunta fotos/documentos',async()=>{
+ api.listPrivatePlans.mockResolvedValue([{...plan,titulo:'Misión Mendoza · Plan 180 días'}])
+ api.getPrivatePlan.mockResolvedValue({
+  ...detail(),
+  items:[
+   {id:'item',etapa:1,titulo:'Mapa de procesos',dia_limite:30},
+   {id:'cap',etapa:1,titulo:'Capacitación mensual y evidencia de aplicación',dia_limite:30},
+  ],
+ })
+ api.listPlanTrainings.mockResolvedValue([{id:'t1',titulo:'BPM Operativo MDZ',fecha:'2026-12-08',estado:'realizada',instructor_nombre:'Florencia',sedes:{nombre:'Aeropuerto Mendoza'}}])
+ const { container } = render(<PlanesPrivados/>)
+ await screen.findByText(/PÍLDORA DE CONDUCCIÓN · DÍA 2/)
+ expect(screen.getByText(/Pequeños cambios, pequeñas resistencias/)).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'Vincular al entregable de formación'}))
+ await waitFor(()=>expect(screen.getByLabelText('Avance, bloqueo o devolución').value).toContain('BPM Operativo MDZ'))
+ const fileInput=container.querySelector('input[type="file"]')
+ fireEvent.change(fileInput,{target:{files:[new File(['img'],'foto.jpg',{type:'image/jpeg'})]}})
+ await waitFor(()=>expect(screen.getByLabelText('Evidencia o referencia verificable').value).toContain('https://example.invalid/foto.jpg'))
 })

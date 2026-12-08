@@ -1,4 +1,4 @@
-import {db} from './supabase'
+import {db, supabase} from './supabase'
 
 const checked = result => { if(result.error) throw result.error; return result.data }
 async function readProgress(planId) {
@@ -75,4 +75,54 @@ export function summarizePrivatePlan(items, stages = []) {
     return { numero: stage.numero, total: stTotal, declaredPct: stDeclared, validated: stValidated, hasTrainingDone }
   })
   return { declaredPct, validatedCount, validatedPct, total: items.length, counts, byStage }
+}
+
+export async function listPlanTrainings(fechaInicio, sedeFilter = '') {
+  try {
+    let query = db()
+      .from('capacitaciones')
+      .select('id,titulo,fecha,estado,instructor_nombre,sede_id,sedes(nombre),capacitacion_asistentes(estado,persona_id)')
+      .order('fecha', { ascending: false })
+      .limit(40)
+    if (fechaInicio) query = query.gte('fecha', fechaInicio)
+    const { data, error } = await query
+    if (error) return []
+    const rows = data || []
+    if (!sedeFilter) return rows
+    const term = sedeFilter.toLowerCase()
+    const matched = rows.filter(r => String(r.sedes?.nombre || '').toLowerCase().includes(term))
+    return matched.length ? matched : rows
+  } catch {
+    return []
+  }
+}
+
+export async function uploadPrivateEvidenceFile(planId, itemId, file) {
+  if (!file) throw new Error('Seleccioná un archivo o foto.')
+  if (file.size > 12 * 1024 * 1024) throw new Error('El archivo supera el máximo de 12 MB.')
+  const safeName = String(file.name || 'evidencia').replace(/[^a-zA-Z0-9._-]/g, '_')
+  const path = `planes-privados/${planId}/${itemId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`
+  const { error: uploadErr } = await supabase.storage
+    .from('bitacora-adjuntos')
+    .upload(path, file, { cacheControl: '3600', upsert: false })
+  if (uploadErr) throw uploadErr
+  const { data: { publicUrl } } = supabase.storage.from('bitacora-adjuntos').getPublicUrl(path)
+  return {
+    name: file.name,
+    url: publicUrl,
+    isImage: /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|gif)$/i.test(safeName),
+  }
+}
+
+export function computePlanAchievements(summary, items = [], updates = []) {
+  const started = items.filter(i => (Number(i.latest?.progreso) || 0) > 0 || i.latest?.estado === 'en_curso').length
+  const submittedOrDone = (summary?.counts?.presentado || 0) + (summary?.counts?.validado || 0)
+  const withEvidence = new Set(updates.filter(u => String(u.evidencia || '').trim().length > 0).map(u => u.entregable_id)).size
+  const completedStages = (summary?.byStage || []).filter(s => s.total > 0 && (s.validated === s.total || s.declaredPct === 100)).length
+  return [
+    { id: 'first', label: 'Primer paso', done: started > 0 || submittedOrDone > 0, detail: 'Primer avance registrado' },
+    { id: 'evidence', label: 'Con respaldo', done: withEvidence > 0, detail: `${withEvidence} con evidencia` },
+    { id: 'momentum', label: 'Ritmo sostenido', done: submittedOrDone >= 5, detail: `${submittedOrDone}/5 listos` },
+    { id: 'stage', label: 'Etapa cerrada', done: completedStages >= 1, detail: `${completedStages} etapa(s)` },
+  ]
 }

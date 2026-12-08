@@ -562,3 +562,138 @@
     padding: 0.75rem;
   }
 }
+
+.pp-pill-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+  background: linear-gradient(90deg, rgba(57, 255, 20, 0.08), rgba(96, 165, 250, 0.06));
+  border: 1px solid rgba(57, 255, 20, 0.3);
+  border-radius: 8px;
+}
+.pp-pill-content {
+  min-width: 0;
+  flex: 1;
+}
+.pp-pill-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  color: var(--phosphor);
+  margin-bottom: 3px;
+}
+.pp-pill-today {
+  background: rgba(57, 255, 20, 0.16);
+  border: 1px solid rgba(57, 255, 20, 0.45);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.62rem;
+}
+.pp-pill-quote {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.pp-pill-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.pp-achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0;
+}
+.pp-ach {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+}
+.pp-ach.done {
+  border-color: rgba(57, 255, 20, 0.45);
+  color: var(--phosphor);
+  background: rgba(57, 255, 20, 0.08);
+}
+.pp-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+.pp-upload-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+}
+.pp-evidence-box {
+  margin-top: 6px;
+}
+.pp-evidence-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pp-evidence-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--phosphor);
+  text-decoration: underline;
+}
+.pp-evidence-thumb img {
+  margin-top: 6px;
+  max-width: 220px;
+  max-height: 150px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.pp-training-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pp-training-item {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  font-size: 0.76rem;
+}
+.pp-link-btn {
+  margin-top: 6px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
+}
+.pp-doc-modal {
+  width: min(860px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.pp-doc-modal .pp-doc-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.25rem;
+}

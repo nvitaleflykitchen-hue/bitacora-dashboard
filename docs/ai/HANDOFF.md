@@ -148,3 +148,13 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Archivos modificados: `src/lib/privatePlans.js`, `src/lib/privatePlans.test.js`, `src/views/PlanesPrivados.jsx`, `src/views/PlanesPrivados.css`, `src/views/PlanesPrivados.test.jsx` y `docs/ai/HANDOFF.md`.
 - Pruebas: ESLint (`0` errores, `0` warnings), Vitest (`PlanesPrivados.test.jsx`, `privatePlans.test.js` y `privatePlansDatabase.test.js`: `10/10` aprobados) y `npm run build` (`4017` módulos en `8.65 s`).
 - DB/deploy: 100% frontend (sin cambios SQL ni de RLS); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+
+## 2026-12-08 — Antigravity suma píldoras diarias, cruce con Capacitaciones, subida de fotos/docs y modal en `Planes privados`
+- Objetivo: hacer `Planes privados` (`PlanesPrivados.jsx`, `PlanesPrivados.css`, `privatePlans.js`, `mendozaPills.js`) orientado a autogestión y estímulo para Oscar:
+  - 180 píldoras diarias de conducción (`src/lib/mendozaPills.js`) con tarjeta destacada del día y navegación `<` / `Hoy` / `>`.
+  - Tarjeta de logros y autogestión (`Primer paso`, `Con respaldo`, `Ritmo sostenido`, `Etapa cerrada`).
+  - Cruce automático con `bitacora.capacitaciones` (T+D) para contar capacitaciones realizadas y vincular cualquier curso en 1 clic al entregable de formación.
+  - Subida directa de fotos y documentos a Supabase Storage (`planes-privados/<plan>/<entregable>/...`, sin mezclar en `bitacora.adjuntos`) con vista previa en historial.
+  - Documentos Word originales movidos a un modal limpio para no desplazar las 6 etapas ni los 43 entregables.
+- Pruebas: ESLint (`0` errores), Vitest (`11/11` aprobados) y `npm run build` (`4018` módulos en `9.00 s`).
+- DB/deploy: 100% frontend (sin cambios SQL ni de RLS); pendiente de confirmación expresa de Nicolás para publicar en `main`.
