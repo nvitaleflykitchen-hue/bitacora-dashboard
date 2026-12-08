@@ -55,7 +55,8 @@ export async function getCorreoContext() {
 export async function getCorreos({ mailboxId, state, planId, analysis, folder, page = 0 }) {
   let query = db().from('correos').select('id,buzon_id,carpeta,asunto,remitente,fecha_correo,created_at,estado,original_path,plan_id,tarea_id,compra_id,ticket_id,persona_id,persona_ids,grupo_id,sede_id,vehiculo_id,activo_id,id_proyecto_id,sugerido_plan_id,sugerido_tarea_id,sugerido_compra_id,sugerido_ticket_id,sugerido_persona_id,sugerido_grupo_id,sugerido_sede_id,sugerido_vehiculo_id,sugerido_id_proyecto_id,tipo,resumen,motivo,nueva_gestion,ai_estado,ai_confianza,ai_fuente,ai_error,updated_at', { count: 'exact' })
   if (mailboxId) query = query.eq('buzon_id', mailboxId)
-  if (folder === 'recibidos' || folder === 'enviados') query = query.eq('carpeta', folder)
+  if (folder === 'recibidos') query = query.in('carpeta', ['recibidos', 'INBOX', 'Recibidos'])
+  if (folder === 'enviados') query = query.in('carpeta', ['enviados', 'SENT', 'Enviados'])
   if (state && state !== 'todos') query = query.eq('estado', state)
   if (planId?.startsWith('persona:')) {
     const personId = planId.slice('persona:'.length)

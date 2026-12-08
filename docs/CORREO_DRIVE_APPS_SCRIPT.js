@@ -7,9 +7,9 @@
  *
  * Pasos de instalación (una sola vez, 2 minutos):
  * 1. Entrá a https://script.google.com con la cuenta de Google que tiene acceso a esas dos carpetas.
- * 2. Creá un proyecto nuevo, pegá este archivo completo y reemplazá `SYNC_TOKEN` por el valor de `CORREO_DRIVE_SYNC_TOKEN` configurado en Vercel.
- * 3. Ejecutá `sincronizarCorreosDrive()` una vez para autorizar permisos de Google Drive.
- * 4. En "Activadores" (ícono de reloj a la izquierda), creá un activador por tiempo para `sincronizarCorreosDrive` cada 5 o 10 minutos.
+ * 2. Creá un proyecto nuevo, pegá este archivo completo y verificá `SYNC_TOKEN`.
+ * 3. Ejecutá `sincronizarCorreosDrive` una vez para autorizar permisos de Google Drive.
+ * 4. En "Activadores" (ícono de reloj a la izquierda), creá un activador por tiempo para `sincronizarCorreosDrive` cada 10 minutos.
  */
 
 const FLY_GESTION_SYNC_URL = 'https://bitacora-dashboard.vercel.app/api/correo-drive-sync'
@@ -20,32 +20,90 @@ const CARPETAS_DRIVE = [
   { id: '1Yvlrgu0wmS1cgPQpklcFAIsncBF8E6V0', carpeta: 'enviados' },
 ]
 
+// Límite seguro por ejecución (Google Apps Script corta a los 6 min);
+// si hay mucho historial, retoma automáticamente en la próxima corrida de 10 min.
+const MAX_EXECUTION_MS = 260000
+
 function sincronizarCorreosDrive() {
+  const startedAt = Date.now()
   const props = PropertiesService.getScriptProperties()
+  const stats = { encontrados: 0, yaSincronizados: 0, enviados: 0, errores: 0, carpetasRecorridas: 0, cortadoPorTiempo: false }
+
   for (const item of CARPETAS_DRIVE) {
-    const folder = DriveApp.getFolderById(item.id)
-    const files = folder.getFiles()
-    while (files.hasNext()) {
-      const file = files.next()
-      const fileId = file.getId()
-      const propKey = `synced_${item.carpeta}_${fileId}`
-      if (props.getProperty(propKey)) continue
+    if (Date.now() - startedAt > MAX_EXECUTION_MS) {
+      stats.cortadoPorTiempo = true
+      break
+    }
+    const rootFolder = DriveApp.getFolderById(item.id)
+    const queue = [rootFolder]
 
-      const payload = extraerCorreoDesdeArchivo_(file, item.carpeta)
-      const res = UrlFetchApp.fetch(FLY_GESTION_SYNC_URL, {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { Authorization: `Bearer ${SYNC_TOKEN}` },
-        payload: JSON.stringify(payload),
-        muteHttpExceptions: true,
-      })
+    while (queue.length > 0) {
+      if (Date.now() - startedAt > MAX_EXECUTION_MS) {
+        stats.cortadoPorTiempo = true
+        break
+      }
 
-      if (res.getResponseCode() >= 200 && res.getResponseCode() < 300) {
-        props.setProperty(propKey, new Date().toISOString())
-      } else {
-        Logger.log(`Error sincronizando ${file.getName()}: ${res.getResponseCode()} ${res.getContentText()}`)
+      const folder = queue.shift()
+      stats.carpetasRecorridas += 1
+
+      const subFolders = folder.getFolders()
+      while (subFolders.hasNext()) {
+        queue.push(subFolders.next())
+      }
+
+      const files = folder.getFiles()
+      while (files.hasNext()) {
+        if (Date.now() - startedAt > MAX_EXECUTION_MS) {
+          stats.cortadoPorTiempo = true
+          break
+        }
+
+        const rawFile = files.next()
+        const file = resolverArchivo_(rawFile)
+        if (!file) continue
+
+        stats.encontrados += 1
+        const fileId = file.getId()
+        const propKey = `synced_${item.carpeta}_${fileId}`
+        if (props.getProperty(propKey)) {
+          stats.yaSincronizados += 1
+          continue
+        }
+
+        const payload = extraerCorreoDesdeArchivo_(file, item.carpeta)
+        const res = UrlFetchApp.fetch(FLY_GESTION_SYNC_URL, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { Authorization: `Bearer ${SYNC_TOKEN}` },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true,
+        })
+
+        const code = res.getResponseCode()
+        if (code >= 200 && code < 300) {
+          props.setProperty(propKey, new Date().toISOString())
+          stats.enviados += 1
+        } else {
+          stats.errores += 1
+          Logger.log(`Error sincronizando ${file.getName()} (${code}): ${res.getContentText()}`)
+        }
       }
     }
+  }
+
+  Logger.log(`Resumen Drive Sync: ${JSON.stringify(stats)}`)
+}
+
+function resolverArchivo_(file) {
+  try {
+    if (file.getMimeType() === 'application/vnd.google-apps.shortcut') {
+      const targetId = file.getTargetId && file.getTargetId()
+      return targetId ? DriveApp.getFileById(targetId) : null
+    }
+    return file
+  } catch (err) {
+    Logger.log(`No se pudo resolver acceso directo ${file.getName()}: ${err}`)
+    return null
   }
 }
 
