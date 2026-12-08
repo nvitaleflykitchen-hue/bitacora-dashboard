@@ -141,3 +141,10 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - RLS productivo verificado con los cinco miembros y una cuenta administradora ajena mediante transacciones con rollback: documentos por audiencia y acceso exclusivo correctos. anon y service_role sin SELECT en las cinco tablas.
 - npm run check aprobado: 619 tests Vitest, 1 omitido; verificaciones auxiliares y build aprobados. Lint: cero errores, cinco advertencias preexistentes. Pruebas PGlite cubren inserción, validación, autoría, revocación e historial inmutable; UI cubre documentos, cambio de cuenta y errores.
 - Publicación autorizada por PR; no hay datos personales ni documentos reales en el repositorio.
+
+## 2026-12-08 — Antigravity rediseña `Planes privados` con tablero de avance y cuenta regresiva
+- Objetivo: transformar `Planes privados` (`src/views/PlanesPrivados.jsx` y `PlanesPrivados.css`, compartido entre escritorio y mobile) en un tablero interactivo con cuenta regresiva de 180 días, avance declarado vs validado, selector de etapas, carga rápida de avances para Oscar (`0/25/50/75/100%`), filtros por estado/búsqueda, matriz de transferencia Mariana → Oscar y feed de últimos movimientos, manteniendo intactos RLS y audiencia restringida de documentos.
+- Rama y base: `antigravity/planes-privados-dashboard` sobre `origin/main` (`1e127e1`).
+- Archivos modificados: `src/lib/privatePlans.js`, `src/lib/privatePlans.test.js`, `src/views/PlanesPrivados.jsx`, `src/views/PlanesPrivados.css`, `src/views/PlanesPrivados.test.jsx` y `docs/ai/HANDOFF.md`.
+- Pruebas: ESLint (`0` errores, `0` warnings), Vitest (`PlanesPrivados.test.jsx`, `privatePlans.test.js` y `privatePlansDatabase.test.js`: `10/10` aprobados) y `npm run build` (`4017` módulos en `8.65 s`).
+- DB/deploy: 100% frontend (sin cambios SQL ni de RLS); pendiente de confirmación expresa de Nicolás para publicar en `main`.

@@ -56,3 +56,13 @@ it('descarta el contenido del usuario anterior al cambiar de cuenta',async()=>{
  view.rerender(<PlanesPrivados/>);await screen.findByText('No tenés planes privados asignados.')
  expect(screen.queryByText('Plan de prueba')).toBeNull()
 })
+
+it('muestra cuenta regresiva, tablero de avance y atajos rápidos de progreso',async()=>{
+ render(<PlanesPrivados/>)
+ await screen.findByText('CUENTA REGRESIVA')
+ expect(screen.getByText('AVANCE GLOBAL')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/Mapa de procesos/}))
+ fireEvent.click(screen.getByRole('button',{name:'100% (Listo)'}))
+ expect(screen.getByLabelText('Avance informado (%)')).toHaveValue(100)
+ expect(screen.getByLabelText('Estado')).toHaveValue('presentado')
+})
