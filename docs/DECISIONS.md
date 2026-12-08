@@ -130,3 +130,9 @@ Permitir a service_role UPDATE únicamente de must_change_password y updated_at 
 
 ## 2026-12-07 — Horarios y observaciones por vuelo
 Se reutilizan los horarios de arribo y salida existentes, sin convertir zona horaria. Observaciones se almacena por fila del calendario o plantilla semanal, sin propagar cambios entre ambas fuentes. El guardado explícito permite reintentar errores y sólo actualiza campos modificados. La migración aditiva mantiene los permisos existentes y requiere aprobación antes de publicar.
+
+## Planes privados de desarrollo (2026-12-08)
+- Se separan del alcance general CAPA: acceso por membresía explícita, sin acceso implícito por rol administrativo o sede.
+- Documentos personales e internos tienen audiencias distintas, aplicadas por RLS. Originales y texto quedan en filas privadas, sin URLs públicas ni datos reales versionados.
+- Avances append-only con autor y fecha fijados por trigger; sólo supervisores pueden validar, con evidencia y 100 %. La membresía y la carga inicial se administran fuera del cliente.
+- El cliente descarta contenido al cambiar de cuenta y revalida periódicamente permisos. Se revocan grants heredados, incluidos anon/service_role, en las tablas nuevas.

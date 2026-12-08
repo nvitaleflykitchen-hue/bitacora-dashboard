@@ -129,3 +129,15 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Horarios reutiliza hora_arribo/hora_salida existentes. Calendario mensual y plantilla semanal mantienen notas independientes y guardado explícito por fila; los errores conservan el borrador. Sólo se envían los campos modificados.
 - Verificación: 7 pruebas focalizadas aprobadas, ESLint sin errores y build aprobado. Tabla con desplazamiento horizontal en pantallas angostas; no hay ruta mobile independiente para esta vista.
 - SQL y publicación pendientes de aprobación. Migración agrega observaciones text nullable a ambas tablas; no cambia RLS ni grants. Aplicar antes de publicar frontend.
+
+## 2026-12-07 — Planes privados de desarrollo
+- Base 4ad9aea; rama codex/planes-privados. Alcance reservado: tablas nuevas aisladas, PlanesPrivados y cliente privatePlans, acceso desde Proyectos y Más mobile, pruebas RLS/UI.
+- El módulo general CAPA permite lectura por rol/sede: no usarlo para contenido confidencial. Nueva lista explícita de participantes, supervisión y documentos internos con restricciones adicionales.
+- Sin datos personales, documentos reales ni correos en Git o fixtures. Carga inicial privada preparada fuera del repositorio; identidad de miembros validada contra perfiles activos.
+- SQL/GRANT/RLS y publicación requieren mostrar el archivo y aprobación expresa. No se aplicaron cambios productivos para esta tarea.
+
+### Cierre de implementación
+- SQL mostrado y aplicación/carga/publicación autorizadas expresamente. Migración aplicada únicamente al proyecto permitido; carga confidencial fuera de Git.
+- RLS productivo verificado con los cinco miembros y una cuenta administradora ajena mediante transacciones con rollback: documentos por audiencia y acceso exclusivo correctos. anon y service_role sin SELECT en las cinco tablas.
+- npm run check aprobado: 619 tests Vitest, 1 omitido; verificaciones auxiliares y build aprobados. Lint: cero errores, cinco advertencias preexistentes. Pruebas PGlite cubren inserción, validación, autoría, revocación e historial inmutable; UI cubre documentos, cambio de cuenta y errores.
+- Publicación autorizada por PR; no hay datos personales ni documentos reales en el repositorio.
