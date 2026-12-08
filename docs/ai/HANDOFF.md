@@ -182,3 +182,19 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx vitest run --maxWorkers=2 src/views/Correos.test.jsx src/lib/correoDestinos.test.js src/lib/correosActivos.test.js`: `3` archivos, `32/32` aprobados.
   - `npm run build`: aprobado (`4018` módulos en `16.48 s`).
 - DB/deploy: no requiere SQL; pendiente que Nicolás cargue `CORREO_DRIVE_SYNC_TOKEN` en Vercel, pegue `docs/CORREO_DRIVE_APPS_SCRIPT.js` en `script.google.com` y autorice publicar en `main`.
+
+## 2026-12-08 — Antigravity restringe Copiloto Fly a Nicolás y lo conecta con Fly-Ops (OpenCode)
+- Objetivo: restringir **Copiloto Fly · Sala de control de hoy** (`MiGestionPanel.jsx`) exclusivamente a `nicolasvitale8@gmail.com` y habilitar la publicación de cortes operativos desde el agente `Fly-Ops` de OpenCode.
+- Rama y base: `antigravity/copiloto-fly-ops`, desde `origin/main` (`aa69915`).
+- Archivos creados/modificados:
+  - `src/components/MiGestionPanel.jsx` y `src/components/ExecutiveReport.jsx`: restringe `visible` a `nicolasvitale8@gmail.com`, consulta el último corte en `bitacora.copiloto_briefings` y agrega la pestaña **Informe Fly-Ops (OpenCode)** con resumen, prioridades, indicadores rápidos comparativos y próximos cortes sugeridos.
+  - `server/copiloto/briefing.js`, `api/copiloto-briefing.js` y `vercel.json`: endpoint `POST /api/copiloto-briefing` protegido con `COPILOTO_SYNC_TOKEN` (o `CORREO_DRIVE_SYNC_TOKEN`).
+  - `supabase/migrations/20261208120000_copiloto_briefings.sql`: tabla `bitacora.copiloto_briefings` con RLS exclusivo para `nicolasvitale8@gmail.com` (pendiente de aprobación/ejecución por el usuario).
+  - `docs/FLY_OPS_OPENCODE_PROMPT.md`: prompt listo para pegar en `Fly-Ops` (OpenCode).
+  - `src/components/MiGestionPanel.test.jsx` y `tests/copiloto-briefing.test.mjs`: pruebas unitarias.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint` sobre los archivos tocados/nuevos: `0` errores (`1` warning preexistente).
+  - `node --test tests/copiloto-briefing.test.mjs`: `1/1` aprobado.
+  - `npx vitest run --maxWorkers=2 src/components/MiGestionPanel.test.jsx src/components/ExecutiveReport.test.jsx src/lib/executiveBriefing.test.js`: `3` archivos, `5/5` tests aprobados.
+  - `npm run build`: aprobado (`4018` módulos en `6.24 s`).
+- DB/deploy: pendiente aprobación/ejecución de `supabase/migrations/20261208120000_copiloto_briefings.sql` en `mixyhfdlzjarvszinytk` y autorización de Nicolás para publicar en `main`.

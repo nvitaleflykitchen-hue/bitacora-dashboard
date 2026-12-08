@@ -15,6 +15,9 @@
     },
     "api/correo-drive-sync.js": {
       "maxDuration": 30
+    },
+    "api/copiloto-briefing.js": {
+      "maxDuration": 20
     }
   },
   "headers": [

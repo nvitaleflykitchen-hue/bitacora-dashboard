@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRight, BatteryMedium, CheckCircle2, Clock3, RefreshCw, UserRoundCheck } from 'lucide-react'
 import { isGestionProjectAction } from '../lib/gestionProjects'
 import { useAuth } from '../lib/auth'
 import { isOwnTask } from '../lib/access'
 import { fmtFecha } from '../lib/dateUtils'
+import { db } from '../lib/supabase'
 import ExecutiveReport from './ExecutiveReport'
 import {buildExecutiveBriefing} from '../lib/executiveBriefing'
 import {loadExecutiveBriefingData} from '../lib/executiveBriefingData'
+
+const COPILOTO_OWNER_EMAIL = 'nicolasvitale8@gmail.com'
 
 const PRIORIDAD = { Alta: 30, Media: 20, Baja: 10 }
 const ABIERTAS = new Set(['Pendiente', 'En proceso'])
@@ -35,20 +38,26 @@ function TareaBreve({ tarea, accent = 'var(--phosphor)', onOpen }) {
 }
 
 export default function MiGestionPanel({ onNavigate }) {
-  const { user, perfil, allowedSedeIds, rol } = useAuth()
+  const { user, perfil, allowedSedeIds } = useAuth()
   const [tareas, setTareas] = useState([])
   const [controlData,setControlData]=useState(null)
+  const [agentBriefing, setAgentBriefing] = useState(null)
   const [loading, setLoading] = useState(true)
   const [energy, setEnergy] = useState(() => Number(localStorage.getItem(`mi-gestion-energy-${user?.id}`)) || 0)
   const [loadError,setLoadError]=useState(false)
 
-  const visible = ['admin','editor','grupo','encargado'].includes(rol)
+  const userEmail = String(user?.email || perfil?.email || '').trim().toLowerCase()
+  const visible = userEmail === COPILOTO_OWNER_EMAIL
 
   const load = async () => {
     setLoading(true)
     setLoadError(false)
     try {
-      const executiveData=await loadExecutiveBriefingData(allowedSedeIds || undefined)
+      const [executiveData, briefingRes] = await Promise.all([
+        loadExecutiveBriefingData(allowedSedeIds || undefined),
+        db().from('copiloto_briefings').select('*').order('corte_at', { ascending: false }).limit(1).maybeSingle().then(r => r, () => ({ error: true })),
+      ])
+      if (!briefingRes.error) setAgentBriefing(briefingRes.data || null)
       const {tasks:tareasData,capas:capasData}=executiveData
       const capasComoTareas = (capasData || []).map(c => ({
         ...c,
@@ -116,7 +125,7 @@ export default function MiGestionPanel({ onNavigate }) {
           </button>
         </div>
 
-        <ExecutiveReport briefing={executive} name={perfil?.nombre} loading={loading} error={loadError} onNavigate={onNavigate} />
+        <ExecutiveReport briefing={executive} agentBriefing={agentBriefing} name={perfil?.nombre} loading={loading} error={loadError} onNavigate={onNavigate} />
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 mt-3">
           {[
