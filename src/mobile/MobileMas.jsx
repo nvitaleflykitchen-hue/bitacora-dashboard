@@ -21,8 +21,10 @@ const MobileFlota = lazy(() => import('./MobileFlota'))
 const FoodAudits = lazy(() => import('../views/FoodAudits'))
 const AuditoriasInternas = lazy(() => import('../views/AuditoriasInternas'))
 const Capacitaciones = lazy(() => import('../views/Capacitaciones'))
+const PlanesPrivados = lazy(() => import('../views/PlanesPrivados'))
 
 const MODULES = [
+  { key:'planesPrivados', label:'Planes privados', sub:'Objetivos, avances y devoluciones autorizadas', icon:ClipboardList, view:'proyectosGestion' },
   { key:'integraciones', label:'Integraciones', sub:'Conexiones y autorizaciones individuales', icon:ClipboardList, view:'integraciones' },
   { key:'kiosco', label:'Kiosco', sub:'Vender, reponer, inventariar y consultar stock', icon:ClipboardList, view:'kiosco' },
   { key:'escalamientos', label:'Escalamientos', sub:'Casos que requieren seguimiento', icon:ClipboardCheck, view:'escalamientos' },
@@ -132,6 +134,7 @@ export default function MobileMas({ initialModule = null, userId = null, focusCo
         <div style={{ flex:1, minHeight:0 }}>
           <Suspense fallback={<div style={{ minHeight:160, display:'grid', placeItems:'center', color:'var(--text-dim)', fontSize:'.8rem' }}>Cargando módulo…</div>}>
           {mod.key === 'kiosco' && <Kiosco />}
+          {mod.key === 'planesPrivados' && <PlanesPrivados />}
           {mod.key === 'integraciones' && <div className="mobile-scroll" style={{ height:'100%', overflowY:'auto' }}><Integraciones /></div>}
           {mod.key === 'calidad' && <MobileCapa />}
           {mod.key === 'inocuidad' && <FoodAudits onOpenTab={() => openModule('auditorias')} />}

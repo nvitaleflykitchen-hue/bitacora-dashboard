@@ -1,0 +1,58 @@
+import React from 'react'
+import {beforeEach,afterEach,it,expect,vi} from 'vitest'
+import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react'
+import PlanesPrivados from './PlanesPrivados'
+import * as api from '../lib/privatePlans'
+const auth=vi.hoisted(()=>({user:{id:'member'}}))
+vi.mock('../lib/auth',()=>({useAuth:()=>auth}))
+vi.mock('../lib/privatePlans',async importOriginal=>({...await importOriginal(),listPrivatePlans:vi.fn(),getPrivatePlan:vi.fn(),readPrivateDocument:vi.fn(),addPrivateProgress:vi.fn()}))
+const plan={id:'plan',titulo:'Plan de prueba',objetivo:'Objetivo de prueba',fecha_inicio:'2026-12-07',duracion_dias:180,etapas:[{numero:1,titulo:'Diagnóstico',desde:1,hasta:30,formacion:'Inducción'}]}
+const detail=()=>({member:{acceso:'participante'},items:[{id:'item',etapa:1,titulo:'Mapa de procesos',dia_limite:30}],updates:[],documents:[{id:'personal',titulo:'Plan personal',audiencia:'todos'}]})
+beforeEach(()=>{
+ vi.resetAllMocks();auth.user={id:'member'}
+ api.listPrivatePlans.mockResolvedValue([plan]);api.getPrivatePlan.mockResolvedValue(detail())
+ api.readPrivateDocument.mockResolvedValue({id:'personal',titulo:'Plan personal',contenido:'Texto privado de prueba'})
+ api.addPrivateProgress.mockResolvedValue({id:'new'})
+})
+afterEach(cleanup)
+it('ofrece sólo documentos autorizados y el participante no puede validar',async()=>{
+ render(<PlanesPrivados/>);await screen.findByText('Mapa de procesos')
+ expect(screen.queryByText('Interno')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Plan personal'}))
+ await screen.findByText('Texto privado de prueba')
+ fireEvent.click(screen.getByRole('button',{name:/Mapa de procesos/}))
+ expect(screen.queryByRole('option',{name:'Validado'})).toBeNull()
+ expect(api.readPrivateDocument).toHaveBeenCalledWith('personal','plan')
+})
+it('conserva el borrador ante fallo de registro y envía avance sin suplantar autor',async()=>{
+ api.addPrivateProgress.mockRejectedValueOnce(new Error('falló'))
+ render(<PlanesPrivados/>);fireEvent.click(await screen.findByRole('button',{name:/Mapa de procesos/}))
+ fireEvent.change(screen.getByLabelText('Avance, bloqueo o devolución'),{target:{value:'Relevamiento en curso'}})
+ fireEvent.click(screen.getByRole('button',{name:'Registrar avance'}))
+ await screen.findByRole('alert')
+ expect(screen.getByLabelText('Avance, bloqueo o devolución').value).toBe('Relevamiento en curso')
+ fireEvent.click(screen.getByRole('button',{name:'Registrar avance'}))
+ await waitFor(()=>expect(api.addPrivateProgress).toHaveBeenCalledTimes(2))
+ expect(api.addPrivateProgress).toHaveBeenLastCalledWith('plan','item',expect.objectContaining({detalle:'Relevamiento en curso'}))
+})
+it('borra contenido visible al perder el acceso, incluidos documentos abiertos',async()=>{
+ render(<PlanesPrivados/>);fireEvent.click(await screen.findByRole('button',{name:'Plan personal'}))
+ await screen.findByText('Texto privado de prueba')
+ api.listPrivatePlans.mockResolvedValue([])
+ fireEvent.click(screen.getByRole('button',{name:'Actualizar'}))
+ await screen.findByText('No tenés planes privados asignados.')
+ expect(screen.queryByText('Texto privado de prueba')).toBeNull()
+ expect(screen.queryByText('Plan de prueba')).toBeNull()
+})
+it('el supervisor puede revisar el interno y seleccionar validación',async()=>{
+ api.getPrivatePlan.mockResolvedValue({...detail(),member:{acceso:'supervisor'},documents:[...detail().documents,{id:'internal',titulo:'Interno',audiencia:'supervisores'}]})
+ render(<PlanesPrivados/>);fireEvent.click(await screen.findByRole('button',{name:/Mapa de procesos/}))
+ expect(screen.getByRole('button',{name:'Interno · Supervisores'})).toBeTruthy()
+ expect(screen.getByRole('option',{name:'Validado'})).toBeTruthy()
+})
+it('descarta el contenido del usuario anterior al cambiar de cuenta',async()=>{
+ const view=render(<PlanesPrivados/>);await screen.findByText('Mapa de procesos')
+ api.listPrivatePlans.mockResolvedValue([]);auth.user={id:'outsider'}
+ view.rerender(<PlanesPrivados/>);await screen.findByText('No tenés planes privados asignados.')
+ expect(screen.queryByText('Plan de prueba')).toBeNull()
+})
