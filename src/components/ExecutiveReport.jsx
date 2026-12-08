@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import MarkdownBriefing from './MarkdownBriefing'
 
 export default function ExecutiveReport({ briefing: b, agentBriefing = null, name, loading, error, onNavigate: navigate }) {
   const onNavigate = target => navigate(({compras:'requerimientos',mantenimiento:'mantenimientoHub'})[target] || target)
@@ -117,9 +118,11 @@ export default function ExecutiveReport({ briefing: b, agentBriefing = null, nam
           )}
 
           {agentBriefing.contenido_md && (
-            <details className="rounded p-3" style={{ background: 'rgba(0,0,0,.18)', border: '1px solid rgba(255,255,255,.09)' }}>
-              <summary className="cursor-pointer font-bold">Ver informe completo de Fly-Ops</summary>
-              <pre className="mt-2 text-sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit' }}>{agentBriefing.contenido_md}</pre>
+            <details open className="rounded p-3" style={{ background: 'rgba(0,0,0,.18)', border: '1px solid rgba(255,255,255,.09)' }}>
+              <summary className="cursor-pointer font-bold">Informe completo de Fly-Ops</summary>
+              <div className="mt-3">
+                <MarkdownBriefing content={agentBriefing.contenido_md} />
+              </div>
             </details>
           )}
         </>

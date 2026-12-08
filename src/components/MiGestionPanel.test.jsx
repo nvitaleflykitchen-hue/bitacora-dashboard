@@ -66,6 +66,7 @@ describe('MiGestionPanel', () => {
       indicadores: [{ indicador: 'Sedes con escalamiento', anterior: '1', actual: '3', tendencia: 'Subió' }],
       prioridades: [{ titulo: 'Tareas #94 + #95', origen: 'Parte ejecutivo', responsable: 'Nicolás Vitale', plazo: 'Hoy' }],
       proximos_cortes: ['Miércoles 10/12 08:00 — Verificar uniformes'],
+      contenido_md: '# RESUMEN DE REPORTES\\n\\n| Día | Total |\\n|---|---|\\n| **07/12** | 14 |',
       corte_at: '2026-12-08T11:30:00.000Z',
     }
 
@@ -80,5 +81,7 @@ describe('MiGestionPanel', () => {
     expect(screen.getByText('Corte operativo lunes 07/12')).toBeTruthy()
     expect(screen.getByText('Sedes con escalamiento')).toBeTruthy()
     expect(screen.getByText('Tareas #94 + #95')).toBeTruthy()
+    expect(screen.getByText('RESUMEN DE REPORTES')).toBeTruthy()
+    expect(screen.getByText('07/12')).toBeTruthy()
   })
 })
