@@ -362,7 +362,7 @@ export default function PendientesHub({ onNavigate }) {
       {visibleTab === 'bandeja' && <Bandeja onNavigate={onNavigate} />}
       {visibleTab === 'tareas' && <Tareas onNavigate={onNavigate} />}
       {!isQualityOnly && visibleTab === 'escalamientos' && <Escalamientos onNavigate={onNavigate} />}
-      {visibleTab === 'calendario' && <Calendario />}
+      {visibleTab === 'calendario' && <Calendario onNavigate={onNavigate} />}
       {visibleTab === 'correos' && <Correos />}
     </WorkspaceTabs>
   )

@@ -158,3 +158,10 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - Documentos Word originales movidos a un modal limpio para no desplazar las 6 etapas ni los 43 entregables.
 - Pruebas: ESLint (`0` errores), Vitest (`11/11` aprobados) y `npm run build` (`4018` módulos en `9.00 s`).
 - DB/deploy: 100% frontend (sin cambios SQL ni de RLS); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+
+## 2026-12-08 — Antigravity rediseña el `Calendario operativo unificado`
+- Objetivo: reemplazar las celdas con puntitos de 6 px de `src/views/Calendario.jsx` por un calendario operativo usable con tarjetas legibles en la grilla, vistas **Mes / Semana / Agenda**, buscador, filtros interactivos por área con contadores en vivo, botón **Hoy**, panel lateral preseleccionado en el día actual y navegación directa al módulo desde cada evento (`PendientesHub.jsx` pasa `onNavigate`).
+- Rama y base: `antigravity/calendario-operativo` sobre `origin/main` (`341cfaa`).
+- Archivos modificados/creados: `src/views/Calendario.jsx`, `src/views/Calendario.test.jsx`, `src/views/PendientesHub.jsx`, `docs/ai/HANDOFF.md`.
+- Pruebas: ESLint (`0` errores, `0` warnings), Vitest (`Calendario.test.jsx`: `1/1` aprobado) y `npm run build` (`4018` módulos en `16.29 s`).
+- DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.
