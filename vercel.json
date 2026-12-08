@@ -12,6 +12,9 @@
     },
     "api/mcp-oauth.js": {
       "maxDuration": 60
+    },
+    "api/correo-drive-sync.js": {
+      "maxDuration": 30
     }
   },
   "headers": [

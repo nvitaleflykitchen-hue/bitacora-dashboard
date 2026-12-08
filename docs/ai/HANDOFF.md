@@ -165,3 +165,20 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
 - Archivos modificados/creados: `src/views/Calendario.jsx`, `src/views/Calendario.test.jsx`, `src/views/PendientesHub.jsx`, `docs/ai/HANDOFF.md`.
 - Pruebas: ESLint (`0` errores, `0` warnings), Vitest (`Calendario.test.jsx`: `1/1` aprobado) y `npm run build` (`4018` módulos en `16.29 s`).
 - DB/deploy: 100% frontend (sin cambios SQL); pendiente de confirmación expresa de Nicolás para publicar en `main`.
+
+## 2026-12-08 — Antigravity reemplaza sincronización Ollama por Google Drive en Bandeja › Correos
+- Objetivo: eliminar las referencias a Ollama en `Bandeja › Correos` y habilitar la sincronización directa desde las dos carpetas privadas de Google Drive de Nicolás (`Recibidos`: `1uXX38rMUw_BaAxwDBMJJr2HIKQcr8RaA` y `Enviados`: `1Yvlrgu0wmS1cgPQpklcFAIsncBF8E6V0`).
+- Rama y base: `antigravity/correos-drive-sync`, desde `origin/main` (`09453eb`).
+- Archivos creados/modificados:
+  - `server/correo/drive-sync.js`: handler `createDriveSyncHandler` con autenticación Bearer timing-safe (`CORREO_DRIVE_SYNC_TOKEN`), normalización de payloads, clasificación automática sin Ollama (`classifyDriveEmail`), deduplicación por `(buzon_id, sha256)` e inserción en `bitacora.correos` (`ai_estado: 'lista'`, `ai_modelo: 'drive-sync'`).
+  - `api/correo-drive-sync.js` y `vercel.json`: endpoint serverless (`/api/correo-drive-sync`, `maxDuration: 30`).
+  - `docs/CORREO_DRIVE_APPS_SCRIPT.js`: Google Apps Script listo para pegar con ambos IDs de carpeta de Drive (`recibidos` / `enviados`) y soporte `.eml`, `text/*`, `.pdf` y Google Docs.
+  - `src/lib/correos.js`: selecciona `carpeta` y `original_path`, filtra por carpeta (`recibidos` / `enviados`) y abre enlaces `https://` de Drive en pestaña nueva desde `downloadCorreoFile`.
+  - `src/views/Correos.jsx`: reemplaza textos/filtros de Ollama por Google Drive / `Clasificados`, agrega filtro `Carpeta`, etiqueta `Recibido` / `Enviado` en tarjetas y botón `Abrir archivo en Google Drive`.
+  - `tests/correo-drive-sync.test.mjs`: pruebas unitarias de `classifyDriveEmail` y `createDriveSyncHandler`.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint src/views/Correos.jsx src/lib/correos.js server/correo/drive-sync.js api/correo-drive-sync.js tests/correo-drive-sync.test.mjs`: aprobado (`0` errores).
+  - `node --test tests/correo-drive-sync.test.mjs`: `2/2` aprobados.
+  - `npx vitest run --maxWorkers=2 src/views/Correos.test.jsx src/lib/correoDestinos.test.js src/lib/correosActivos.test.js`: `3` archivos, `32/32` aprobados.
+  - `npm run build`: aprobado (`4018` módulos en `16.48 s`).
+- DB/deploy: no requiere SQL; pendiente que Nicolás cargue `CORREO_DRIVE_SYNC_TOKEN` en Vercel, pegue `docs/CORREO_DRIVE_APPS_SCRIPT.js` en `script.google.com` y autorice publicar en `main`.

@@ -175,7 +175,9 @@ export function CorreoDetail({ id, plans = [], destinations, canReview, onClose,
         </div>}
       </div>
       <div className="flex gap-2 flex-wrap">
-        <button type="button" className="btn-ghost" disabled={busy} onClick={() => download(message.original_path, `${message.asunto}.eml`)}>Descargar correo original</button>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={() => download(message.original_path, `${message.asunto}.eml`)}>
+          {/^https:\/\//i.test(String(message.original_path || '')) ? 'Abrir archivo en Google Drive' : 'Descargar correo original'}
+        </button>
         {message.adjuntos.map(file => <button type="button" className="btn-ghost" key={file.path} disabled={busy} onClick={() => download(file.path, file.nombre)}>{file.nombre} · {Math.ceil(file.bytes / 1024)} KB</button>)}
       </div>
       <details><summary className="cursor-pointer">Leer mensaje</summary><pre className="mt-3 text-sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit' }}>{message.cuerpo || 'El mensaje no contiene texto legible. Descargá el original.'}</pre></details>
@@ -195,6 +197,7 @@ export default function Correos({ planId = null, readOnly = false }) {
   const [state, setState] = useState(planId ? 'vinculado' : 'pendiente')
   const [page, setPage] = useState(0)
   const [analysis, setAnalysis] = useState('todos')
+  const [folder, setFolder] = useState('')
   const [result, setResult] = useState({ items: [], total: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -216,36 +219,39 @@ export default function Correos({ planId = null, readOnly = false }) {
     const sequence = ++request.current
     if (!mailboxId && (!personal || !context?.mailboxes.length)) return
     setLoading(true); setError(''); setResult({ items: [], total: 0 })
-    getCorreos({ mailboxId, state, planId, analysis, page }).then(data => {
+    getCorreos({ mailboxId, state, planId, analysis, folder, page }).then(data => {
       if (request.current === sequence) setResult(data)
     }).catch(err => { if (request.current === sequence) setError(correoError(err)) })
       .finally(() => { if (request.current === sequence) setLoading(false) })
     return () => { request.current += 1 }
-  }, [mailboxId, state, planId, page, analysis, revision, personal, context])
+  }, [mailboxId, state, planId, page, analysis, folder, revision, personal, context])
   const reviewer = !readOnly && context?.memberships.some(m => m.buzon_id === mailboxId && m.puede_revisar)
   function filter(setter, value) { setter(value); setPage(0); setOpened(null) }
   return <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4" style={{ color: 'var(--text)' }}>
     <header className="flex items-center justify-between gap-3 flex-wrap">
       <div><h1 className="font-title text-xl font-bold">{personal ? 'Correos vinculados a esta persona' : planId ? 'Correos y evidencias' : 'Correos'}</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>{personal ? 'Mensajes asociados desde Bandeja → Correos, del más reciente al más antiguo. Se muestran únicamente los buzones a los que tenés acceso.' : 'Ollama resume y clasifica cada correo. Abrilo para vincularlo a una gestión, proyecto, sede, vehículo, iniciativa de I+D o persona.'}</p></div>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>{personal ? 'Mensajes asociados desde Bandeja → Correos, del más reciente al más antiguo. Se muestran únicamente los buzones a los que tenés acceso.' : 'Sincronizado con Google Drive (Recibidos y Enviados). Abrilo para vincularlo a una gestión, proyecto, sede, vehículo, iniciativa de I+D o persona.'}</p></div>
       <button type="button" className="btn-ghost" onClick={refresh} disabled={loading}>Actualizar</button>
     </header>
     {error && <p role="alert" className="glass p-4">{error}</p>}
     {context && !context.mailboxes.length && <p className="glass p-4">No tenés buzones habilitados. El acceso a los correos se asigna de forma individual.</p>}
     {!!context?.mailboxes.length && <>
       <div className="flex gap-3 flex-wrap">
-        <label>Análisis<select className="input-dark block" value={analysis} onChange={e => filter(setAnalysis, e.target.value)}><option value="todos">Todos</option><option value="lista">Analizados por Ollama</option><option value="sugerencia">Con gestión sugerida</option><option value="pendiente">Pendientes de análisis</option></select></label>
+        <label>Carpeta<select className="input-dark block" value={folder} onChange={e => filter(setFolder, e.target.value)}><option value="">Recibidos y Enviados</option><option value="recibidos">Recibidos (Drive)</option><option value="enviados">Enviados (Drive)</option></select></label>
+        <label>Clasificación<select className="input-dark block" value={analysis} onChange={e => filter(setAnalysis, e.target.value)}><option value="todos">Todos</option><option value="lista">Clasificados</option><option value="sugerencia">Con gestión sugerida</option><option value="pendiente">Pendientes de clasificación</option></select></label>
         <label>Buzón<select className="input-dark block" value={mailboxId} onChange={e => filter(setMailboxId, e.target.value)}>{personal && <option value="">Todos mis buzones</option>}{context.mailboxes.map(box => <option key={box.id} value={box.id}>{box.nombre}</option>)}</select></label>
         {!planId && <label>Estado<select className="input-dark block" value={state} onChange={e => filter(setState, e.target.value)}>{Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
       </div>
       {opened && <CorreoDetail key={opened} id={opened} plans={context.plans} destinations={context.destinations} canReview={reviewer} onClose={() => setOpened(null)} onSaved={refresh} />}
       {loading ? <p role="status">Cargando correos…</p> : <>
-        {!result.items.length && !error && <p className="glass p-6">{personal ? 'No hay correos vinculados a esta persona en los buzones seleccionados. Para asociarlos, abrí un mensaje en Bandeja → Correos y seleccioná a la persona.' : 'No hay correos en esta selección. Los mensajes aparecerán cuando el agente complete la importación.'}</p>}
+        {!result.items.length && !error && <p className="glass p-6">{personal ? 'No hay correos vinculados a esta persona en los buzones seleccionados. Para asociarlos, abrí un mensaje en Bandeja → Correos y seleccioná a la persona.' : 'No hay correos en esta selección. Los mensajes aparecerán cuando se sincronice la carpeta de Google Drive.'}</p>}
         <div className="grid gap-3">{result.items.map(message => <button type="button" key={message.id} className="glass rounded p-4 text-left" onClick={() => setOpened(message.id)} aria-pressed={opened === message.id}>
           <span className="block font-bold" style={{ overflowWrap: 'anywhere' }}>{message.asunto}</span>
-          <span className="block text-sm" style={{ color: 'var(--text-dim)', overflowWrap: 'anywhere' }}>{message.remitente} · {dateText(message.fecha_correo)}</span>
+          <span className="block text-sm" style={{ color: 'var(--text-dim)', overflowWrap: 'anywhere' }}>
+            {message.carpeta ? `${message.carpeta === 'enviados' ? 'Enviado' : 'Recibido'} · ` : ''}{message.remitente} · {dateText(message.fecha_correo)}
+          </span>
           <span className="block text-sm mt-2">{message.resumen || (message.ai_estado === 'error' ? 'Clasificación pendiente de reintento' : 'Clasificación pendiente')}</span>
-          {message.ai_estado === 'lista' && <span className="block text-sm mt-2">Analizado por Ollama · {message.tipo}{!destinoCorreo(message) && !destinoCorreo(message, true) ? ' · Sin gestión coincidente' : ''}</span>}
+          {message.ai_estado === 'lista' && <span className="block text-sm mt-2">Clasificado · {message.tipo}{!destinoCorreo(message) && !destinoCorreo(message, true) ? ' · Sin gestión coincidente' : ''}</span>}
           {message.nueva_gestion && <span className="block text-sm mt-2">Propuesta para revisar: {message.nueva_gestion}</span>}
           <span className="block text-sm mt-2" style={{ color: 'var(--primary)' }}>Abrir análisis, vínculo y adjuntos</span>
           {(destinoCorreo(message) || destinoCorreo(message, true)) && <span className="block text-sm mt-2">{destinoCorreo(message) ? 'Vinculado a: ' : 'Sugerencia: '}{title(context.plans.find(p => p.id === (destinoCorreo(message) || destinoCorreo(message, true))))}</span>}

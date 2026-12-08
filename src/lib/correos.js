@@ -52,9 +52,10 @@ export async function getCorreoContext() {
   return { mailboxes: checked(mailboxes), destinations, plans: Object.values(destinations).flat(), memberships: checked(memberships) }
 }
 
-export async function getCorreos({ mailboxId, state, planId, analysis, page = 0 }) {
-  let query = db().from('correos').select('id,buzon_id,asunto,remitente,fecha_correo,created_at,estado,plan_id,tarea_id,compra_id,ticket_id,persona_id,persona_ids,grupo_id,sede_id,vehiculo_id,activo_id,id_proyecto_id,sugerido_plan_id,sugerido_tarea_id,sugerido_compra_id,sugerido_ticket_id,sugerido_persona_id,sugerido_grupo_id,sugerido_sede_id,sugerido_vehiculo_id,sugerido_id_proyecto_id,tipo,resumen,motivo,nueva_gestion,ai_estado,ai_confianza,ai_fuente,ai_error,updated_at', { count: 'exact' })
+export async function getCorreos({ mailboxId, state, planId, analysis, folder, page = 0 }) {
+  let query = db().from('correos').select('id,buzon_id,carpeta,asunto,remitente,fecha_correo,created_at,estado,original_path,plan_id,tarea_id,compra_id,ticket_id,persona_id,persona_ids,grupo_id,sede_id,vehiculo_id,activo_id,id_proyecto_id,sugerido_plan_id,sugerido_tarea_id,sugerido_compra_id,sugerido_ticket_id,sugerido_persona_id,sugerido_grupo_id,sugerido_sede_id,sugerido_vehiculo_id,sugerido_id_proyecto_id,tipo,resumen,motivo,nueva_gestion,ai_estado,ai_confianza,ai_fuente,ai_error,updated_at', { count: 'exact' })
   if (mailboxId) query = query.eq('buzon_id', mailboxId)
+  if (folder === 'recibidos' || folder === 'enviados') query = query.eq('carpeta', folder)
   if (state && state !== 'todos') query = query.eq('estado', state)
   if (planId?.startsWith('persona:')) {
     const personId = planId.slice('persona:'.length)
@@ -96,6 +97,10 @@ export async function reviewCorreo(message, planId, state, personKeys = []) {
 }
 
 export async function downloadCorreoFile(path, name) {
+  if (/^https:\/\//i.test(String(path || ''))) {
+    window.open(path, '_blank', 'noopener,noreferrer')
+    return
+  }
   const result = await supabase.storage.from(CORREO_BUCKET).download(path)
   const blob = checked(result)
   const url = URL.createObjectURL(blob)
