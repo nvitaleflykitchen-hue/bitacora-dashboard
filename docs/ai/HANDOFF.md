@@ -198,3 +198,14 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx vitest run --maxWorkers=2 src/components/MiGestionPanel.test.jsx src/components/ExecutiveReport.test.jsx src/lib/executiveBriefing.test.js`: `3` archivos, `5/5` tests aprobados.
   - `npm run build`: aprobado (`4018` módulos en `6.24 s`).
 - DB/deploy: pendiente aprobación/ejecución de `supabase/migrations/20261208120000_copiloto_briefings.sql` en `mixyhfdlzjarvszinytk` y autorización de Nicolás para publicar en `main`.
+
+## 2026-12-09 — Antigravity agrega Reporte Diario Privado en Planes Privados y alertas automáticas de matafuegos
+- Rama: `antigravity/copiloto-fly-ops`.
+- Archivos agregados/modificados:
+  - `supabase/migrations/20261209164500_notificar_matafuegos_por_vencer.sql`: función `bitacora.fn_notificar_matafuegos_por_vencer()` + job diario `pg_cron` (08:00 ART) para notificar a responsable de sede, Nicolás y Calidad (`dedupe_key` único por equipo y fecha). Aplicado por el usuario (`10` notificaciones iniciales).
+  - `supabase/migrations/20261209170000_planes_privados_reportes.sql`: tabla privada `bitacora.planes_privados_reportes` con RLS exclusivo para miembros del plan (`planes_privados_miembros`). Pendiente de ejecución por el usuario.
+  - `src/lib/privatePlans.js`, `src/views/PlanesPrivados.jsx` y `src/views/PlanesPrivados.test.jsx`: tarjeta **REPORTE DIARIO PRIVADO** con estado del día (`Normal`/`Con desvíos`/`Crítico`), resumen, bloqueos y adjunto de foto/archivo.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint src/views/PlanesPrivados.jsx src/lib/privatePlans.js src/views/PlanesPrivados.test.jsx`: `0` errores.
+  - `npx vitest run --maxWorkers=2 src/views/PlanesPrivados.test.jsx`: `8/8` aprobados.
+  - `npm run build`: `4019` módulos en `16.22 s`.

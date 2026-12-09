@@ -32,6 +32,8 @@ import {
   listPlanTrainings,
   uploadPrivateEvidenceFile,
   computePlanAchievements,
+  listPrivateDailyReports,
+  addPrivateDailyReport,
 } from '../lib/privatePlans'
 import { getMendozaPill } from '../lib/mendozaPills'
 import './PlanesPrivados.css'
@@ -345,6 +347,150 @@ function downloadDocument(document) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+const DAILY_STATUS = {
+  normal: { label: 'Normal', color: '#39FF14' },
+  desvio: { label: 'Con desvíos', color: '#FACC15' },
+  critico: { label: 'Crítico', color: '#FF5A5A' },
+}
+
+function DailyPrivateReportCard({ planId, memberName, reports = [], onSaved }) {
+  const [open, setOpen] = useState(false)
+  const [estadoDia, setEstadoDia] = useState('normal')
+  const [resumen, setResumen] = useState('')
+  const [bloqueos, setBloqueos] = useState('')
+  const [evidencia, setEvidencia] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
+  const fileRef = useRef(null)
+
+  const handleUpload = async e => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setError('')
+    try {
+      const uploaded = await uploadPrivateEvidenceFile(planId, 'reporte-diario', file)
+      setEvidencia(prev => (prev.trim() ? `${prev.trim()}\n${uploaded.url}` : uploaded.url))
+    } catch {
+      setError('No se pudo subir el archivo. Verificá tu conexión e intentá de nuevo.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const submit = async e => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await addPrivateDailyReport(planId, {
+        autor_nombre: memberName,
+        estado_dia: estadoDia,
+        resumen,
+        bloqueos,
+        evidencia,
+      })
+      setResumen('')
+      setBloqueos('')
+      setEvidencia('')
+      setEstadoDia('normal')
+      setOpen(false)
+      onSaved()
+    } catch (err) {
+      setError(err?.message || 'No se pudo guardar el reporte diario.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="pp-side-card">
+      <div className="pp-side-head" style={{ justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <FileText size={15} style={{ color: 'var(--phosphor)' }} />
+          <h3>REPORTE DIARIO PRIVADO</h3>
+        </div>
+        <button type="button" className="btn-ghost" onClick={() => setOpen(v => !v)}>
+          {open ? 'Cerrar' : '+ Nuevo reporte'}
+        </button>
+      </div>
+      <p className="pp-muted" style={{ marginBottom: 8 }}>
+        Solo visible para Oscar y los supervisores del plan.
+      </p>
+
+      {open && (
+        <form onSubmit={submit} className="private-plan-form" style={{ marginBottom: 12 }}>
+          <label>
+            Estado del día
+            <select value={estadoDia} disabled={busy} onChange={e => setEstadoDia(e.target.value)}>
+              <option value="normal">Normal</option>
+              <option value="desvio">Con desvíos</option>
+              <option value="critico">Crítico</option>
+            </select>
+          </label>
+          <label>
+            Novedades y resumen del día
+            <textarea
+              required
+              rows={3}
+              maxLength={4000}
+              placeholder="Qué se resolvió hoy, clima del equipo, temas clave..."
+              value={resumen}
+              disabled={busy}
+              onChange={e => setResumen(e.target.value)}
+            />
+          </label>
+          <label>
+            Bloqueos o apoyo necesario (opcional)
+            <input
+              maxLength={1000}
+              placeholder="Ej: falta definir reemplazo / insumo pendiente"
+              value={bloqueos}
+              disabled={busy}
+              onChange={e => setBloqueos(e.target.value)}
+            />
+          </label>
+          <div className="pp-upload-row">
+            <input ref={fileRef} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" className="sr-only" onChange={handleUpload} />
+            <button type="button" className="btn-ghost" disabled={busy || uploading} onClick={() => fileRef.current?.click()}>
+              <Upload size={13} /> {uploading ? 'Subiendo…' : 'Adjuntar foto/archivo'}
+            </button>
+            <button type="submit" className="btn-primary" disabled={busy || uploading}>
+              {busy ? 'Guardando…' : 'Guardar reporte'}
+            </button>
+          </div>
+          {evidencia && <small className="pp-muted">Adjunto listo: {evidencia}</small>}
+          {error && <p role="alert" style={{ color: '#FF5A5A', fontSize: '.75rem' }}>{error}</p>}
+        </form>
+      )}
+
+      {reports.length === 0 ? (
+        <p className="pp-muted">Todavía no se cargaron reportes diarios privados.</p>
+      ) : (
+        <div className="pp-activity-list">
+          {reports.slice(0, 10).map(r => {
+            const st = DAILY_STATUS[r.estado_dia] || DAILY_STATUS.normal
+            return (
+              <div key={r.id} className="pp-activity-item">
+                <div className="pp-activity-top">
+                  <strong>{r.fecha_reporte}</strong>
+                  <span style={{ color: st.color }}>{st.label}</span>
+                </div>
+                <small>{r.autor_nombre || 'Miembro del plan'} · {new Date(r.created_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small>
+                <p>{r.resumen}</p>
+                {r.bloqueos && <p className="pp-muted"><strong>Bloqueo:</strong> {r.bloqueos}</p>}
+                {r.evidencia && renderEvidence(r.evidencia)}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function PlanesPrivados() {
   const { user } = useAuth()
   return user ? <PrivatePlansContent key={user.id} /> : null
@@ -357,6 +503,7 @@ function PrivatePlansContent() {
   const [detail, setDetail] = useState(null)
   const [document, setDocument] = useState(null)
   const [trainings, setTrainings] = useState([])
+  const [dailyReports, setDailyReports] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [activeStage, setActiveStage] = useState(null)
@@ -390,15 +537,17 @@ function PrivatePlansContent() {
         return
       }
       const isMdz = /mendoza|misi[oó]n/i.test(`${target.titulo} ${target.objetivo}`)
-      const [data, trainingRows] = await Promise.all([
+      const [data, trainingRows, reportRows] = await Promise.all([
         getPrivatePlan(target.id),
         listPlanTrainings(target.fecha_inicio, isMdz ? 'mendoza' : ''),
+        listPrivateDailyReports(target.id),
       ])
       if (current !== request.current) return
       selection.current = target.id
       setSelected(target.id)
       setDetail(data)
       setTrainings(trainingRows || [])
+      setDailyReports(reportRows || [])
       setDocument(previous => (data.documents.some(row => row.id === previous?.id) ? previous : null))
     } catch {
       if (current === request.current) {
@@ -870,6 +1019,13 @@ function PrivatePlansContent() {
                   </div>
                 </section>
               )}
+
+              <DailyPrivateReportCard
+                planId={plan.id}
+                memberName={detail.member?.nombre_visible || ''}
+                reports={dailyReports}
+                onSaved={refresh}
+              />
 
               <section className="pp-side-card">
                 <div className="pp-side-head">

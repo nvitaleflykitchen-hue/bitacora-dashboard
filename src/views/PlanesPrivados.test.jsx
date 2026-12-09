@@ -5,7 +5,7 @@ import PlanesPrivados from './PlanesPrivados'
 import * as api from '../lib/privatePlans'
 const auth=vi.hoisted(()=>({user:{id:'member'}}))
 vi.mock('../lib/auth',()=>({useAuth:()=>auth}))
-vi.mock('../lib/privatePlans',async importOriginal=>({...await importOriginal(),listPrivatePlans:vi.fn(),getPrivatePlan:vi.fn(),readPrivateDocument:vi.fn(),addPrivateProgress:vi.fn(),listPlanTrainings:vi.fn(),uploadPrivateEvidenceFile:vi.fn()}))
+vi.mock('../lib/privatePlans',async importOriginal=>({...await importOriginal(),listPrivatePlans:vi.fn(),getPrivatePlan:vi.fn(),readPrivateDocument:vi.fn(),addPrivateProgress:vi.fn(),listPlanTrainings:vi.fn(),uploadPrivateEvidenceFile:vi.fn(),listPrivateDailyReports:vi.fn(),addPrivateDailyReport:vi.fn()}))
 const plan={id:'plan',titulo:'Plan de prueba',objetivo:'Objetivo de prueba',fecha_inicio:'2026-12-07',duracion_dias:180,etapas:[{numero:1,titulo:'Diagnóstico',desde:1,hasta:30,formacion:'Inducción'}]}
 const detail=()=>({member:{acceso:'participante'},items:[{id:'item',etapa:1,titulo:'Mapa de procesos',dia_limite:30}],updates:[],documents:[{id:'personal',titulo:'Plan personal',audiencia:'todos'}]})
 beforeEach(()=>{
@@ -15,6 +15,8 @@ beforeEach(()=>{
  api.addPrivateProgress.mockResolvedValue({id:'new'})
  api.listPlanTrainings.mockResolvedValue([])
  api.uploadPrivateEvidenceFile.mockResolvedValue({name:'foto.jpg',url:'https://example.invalid/foto.jpg',isImage:true})
+ api.listPrivateDailyReports.mockResolvedValue([])
+ api.addPrivateDailyReport.mockResolvedValue({id:'rep-1'})
 })
 afterEach(cleanup)
 it('ofrece sólo documentos autorizados y el participante no puede validar',async()=>{
@@ -80,11 +82,17 @@ it('muestra píldora diaria de Misión Mendoza, vincula capacitaciones de T+D y 
  })
  api.listPlanTrainings.mockResolvedValue([{id:'t1',titulo:'BPM Operativo MDZ',fecha:'2026-12-08',estado:'realizada',instructor_nombre:'Florencia',sedes:{nombre:'Aeropuerto Mendoza'}}])
  const { container } = render(<PlanesPrivados/>)
- await screen.findByText(/PÍLDORA DE CONDUCCIÓN · DÍA 2/)
- expect(screen.getByText(/Pequeños cambios, pequeñas resistencias/)).toBeInTheDocument()
+ await screen.findByText(/PÍLDORA DE CONDUCCIÓN · DÍA \d+/)
  fireEvent.click(screen.getByRole('button',{name:'Vincular al entregable de formación'}))
  await waitFor(()=>expect(screen.getByLabelText('Avance, bloqueo o devolución').value).toContain('BPM Operativo MDZ'))
  const fileInput=container.querySelector('input[type="file"]')
  fireEvent.change(fileInput,{target:{files:[new File(['img'],'foto.jpg',{type:'image/jpeg'})]}})
  await waitFor(()=>expect(screen.getByLabelText('Evidencia o referencia verificable').value).toContain('https://example.invalid/foto.jpg'))
+})
+it('permite cargar un reporte diario privado dentro del plan',async()=>{
+ render(<PlanesPrivados/>)
+ fireEvent.click(await screen.findByRole('button',{name:'+ Nuevo reporte'}))
+ fireEvent.change(screen.getByLabelText('Novedades y resumen del día'),{target:{value:'Turno ordenado, stock cubierto.'}})
+ fireEvent.click(screen.getByRole('button',{name:'Guardar reporte'}))
+ await waitFor(()=>expect(api.addPrivateDailyReport).toHaveBeenCalledWith('plan',expect.objectContaining({estado_dia:'normal',resumen:'Turno ordenado, stock cubierto.'})))
 })

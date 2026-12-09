@@ -126,3 +126,35 @@ export function computePlanAchievements(summary, items = [], updates = []) {
     { id: 'stage', label: 'Etapa cerrada', done: completedStages >= 1, detail: `${completedStages} etapa(s)` },
   ]
 }
+
+export async function listPrivateDailyReports(planId) {
+  try {
+    const { data, error } = await db()
+      .from('planes_privados_reportes')
+      .select('*')
+      .eq('plan_id', planId)
+      .order('fecha_reporte', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(100)
+    if (error) return []
+    return data || []
+  } catch {
+    return []
+  }
+}
+
+export async function addPrivateDailyReport(planId, input) {
+  const resumen = String(input?.resumen || '').trim()
+  if (!resumen) throw new Error('Escribí el resumen del reporte diario.')
+  const fechaReporte = input?.fecha_reporte || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
+  const estadoDia = ['normal', 'desvio', 'critico'].includes(input?.estado_dia) ? input.estado_dia : 'normal'
+  return checked(await db().from('planes_privados_reportes').insert({
+    plan_id: planId,
+    autor_nombre: String(input?.autor_nombre || '').trim(),
+    fecha_reporte: fechaReporte,
+    estado_dia: estadoDia,
+    resumen,
+    bloqueos: String(input?.bloqueos || '').trim(),
+    evidencia: String(input?.evidencia || '').trim(),
+  }).select().single())
+}
