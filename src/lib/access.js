@@ -80,6 +80,16 @@ export function canDeletePerson(userId) {
   return String(userId || '') === PERSON_DELETE_USER_ID
 }
 
+const CONFIDENTIAL_REPORT_EMAILS = new Set([
+  'alegre.oscar@yahoo.com.ar',
+  'nicolasvitale8@gmail.com',
+  'gerencia@flykitchen.com.ar',
+])
+
+export function canUseConfidentialReport(email) {
+  return CONFIDENTIAL_REPORT_EMAILS.has(String(email || '').trim().toLowerCase())
+}
+
 export function getComprasPermisos(perfil) {
   return Array.isArray(perfil?.compras_permisos) ? perfil.compras_permisos.filter(Boolean) : []
 }

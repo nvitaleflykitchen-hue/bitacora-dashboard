@@ -11,12 +11,13 @@ import { useAuth } from '../lib/auth'
 import { db } from '../lib/supabase'
 import { getOperationalOrigin, REPORT_ACTIVITY_LEVELS, REPORT_TURNS } from '../lib/operationalDomains'
 import { uploadAdjunto } from '../lib/adjuntos'
-import { ChevronLeft, ChevronDown, ChevronUp, AlertTriangle, RefreshCw, Plus, X, Paperclip, FileText, Clock, Truck, User, Plane } from 'lucide-react'
+import { ChevronLeft, ChevronDown, ChevronUp, AlertTriangle, RefreshCw, Plus, X, Paperclip, FileText, Clock, Truck, User, Plane, Lock } from 'lucide-react'
 import { format } from 'date-fns'
 import useFormDraft from '../hooks/useFormDraft'
 import FormDraftNotice from '../components/FormDraftNotice'
 import { normalizeReportContext, reportContextDraftKey } from '../lib/reportContext'
 import { confirmarAccionSensible } from '../lib/sensitiveActions'
+import { canUseConfidentialReport } from '../lib/access'
 
 const ESTADOS_GENERALES = [
   { val: 'Sin novedades',        color: '#39FF14', bg: 'rgba(57,255,20,0.12)',  label: 'Sin novedades' },
@@ -727,6 +728,8 @@ export default function MobileReporte({ onBack, onSuccess, context: rawContext =
   const [turno,          setTurno]          = useState('')
   const [nivelActividad, setNivelActividad] = useState('Normal')
   const [estadoGeneral,  setEstadoGeneral]  = useState('Sin novedades')
+  const [confidencial,   setConfidencial]   = useState(false)
+  const puedeConfidencial = canUseConfidentialReport(perfil?.email)
   // Cada módulo (a-h) tiene una lista de novedades ("items"), cada una con su
   // propia severidad, opción de privacidad y de escalamiento — reemplaza el
   // viejo modelo de un único estado/detalle por módulo + sección de
@@ -999,7 +1002,7 @@ export default function MobileReporte({ onBack, onSuccess, context: rawContext =
   // (antes devolvía un booleano; ahora hace falta el id para poder reusarlo
   // cuando el usuario elige "Agregar al reporte existente").
   const checkDuplicado = async () => {
-    if (!sedeId || !turno) return null
+    if (!sedeId || !turno || (puedeConfidencial && confidencial)) return null
     const hoy = new Date().toISOString().slice(0, 10)
     const { data } = await db()
       .from('registros')
@@ -1099,6 +1102,7 @@ export default function MobileReporte({ onBack, onSuccess, context: rawContext =
         : estadoGeneral
       if (estadoGeneralEfectivo !== estadoGeneral) setEstadoGeneral(estadoGeneralEfectivo)
 
+      const esConfidencial = Boolean(puedeConfidencial && confidencial)
       const payload = {
         sede_id:              sedeId,
         sede_nombre:          sedeSel?.nombre || '',
@@ -1107,9 +1111,10 @@ export default function MobileReporte({ onBack, onSuccess, context: rawContext =
         turno,
         nivel_actividad:      nivelActividad,
         estado_general:       estadoGeneralEfectivo,
-        requiere_escalamiento: itemsEscalados.length > 0 || estadoGeneralEfectivo === 'Operación condicionada',
-        motivo_escalamiento:  itemsEscalados.length > 0 ? itemsEscalados.map(it => `[${it.tipo_escalamiento || 'Otro'}] ${it.descripcion}`).join(' | ') : null,
-        escalado_a:           itemsEscalados.length > 0 ? [...new Set(itemsEscalados.map(it => it.tipo_escalamiento).filter(Boolean))].join(', ') : null,
+        confidencial:         esConfidencial,
+        requiere_escalamiento: esConfidencial ? false : (itemsEscalados.length > 0 || estadoGeneralEfectivo === 'Operación condicionada'),
+        motivo_escalamiento:  !esConfidencial && itemsEscalados.length > 0 ? itemsEscalados.map(it => `[${it.tipo_escalamiento || 'Otro'}] ${it.descripcion}`).join(' | ') : null,
+        escalado_a:           !esConfidencial && itemsEscalados.length > 0 ? [...new Set(itemsEscalados.map(it => it.tipo_escalamiento).filter(Boolean))].join(', ') : null,
         origen_form:          getOperationalOrigin(sedeSel),
         tipo:                 sedeSel?.tipo || null,
         fecha_reporte:        new Date().toISOString(),
@@ -1182,15 +1187,15 @@ export default function MobileReporte({ onBack, onSuccess, context: rawContext =
             modulo_label:       it.modulo_label,
             severidad:          it.severidad || 'Hay novedades',
             descripcion:        it.descripcion,
-            privada:            !!it.privada,
+            privada:            esConfidencial || !!it.privada,
             reportante:         perfil?.nombre || '',
             fecha_reporte:      fechaHoy,
             estado:             'Pendiente',
             activo_id:          it.modulo_key === 'e' ? (it.activo_id || null) : null,
             activo_nombre:      it.modulo_key === 'e' ? (it.activo_nombre || null) : null,
-            crear_ticket:       it.modulo_key === 'e' && !esOperario && !!it.crear_ticket,
-            escalar:            !!it.escalar,
-            tipo_escalamiento:  it.escalar ? (it.tipo_escalamiento || 'Otro') : null,
+            crear_ticket:       esConfidencial ? false : (it.modulo_key === 'e' && !esOperario && !!it.crear_ticket),
+            escalar:            esConfidencial ? false : !!it.escalar,
+            tipo_escalamiento:  !esConfidencial && it.escalar ? (it.tipo_escalamiento || 'Otro') : null,
           })
         ))
       }
@@ -1608,6 +1613,42 @@ ${personaNovedades.map((p, i) => `<div class="esc"><strong>${i+1}. [${p.categori
             ))}
           </div>
         </div>
+
+        {puedeConfidencial && (
+          <div style={{ marginBottom: '1.1rem' }}>
+            <button
+              type="button"
+              aria-pressed={confidencial}
+              onClick={() => setConfidencial(v => !v)}
+              style={{
+                width: '100%',
+                padding: '0.75rem 0.9rem',
+                borderRadius: 8,
+                cursor: 'pointer',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                background: confidencial ? 'rgba(250,204,21,0.12)' : 'var(--surface)',
+                border: confidencial ? '1.5px solid #FACC15' : '1.5px solid rgba(255,255,255,0.08)',
+                color: confidencial ? '#FACC15' : 'var(--text)',
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.84rem' }}>
+                  <Lock size={14} /> Reporte confidencial
+                </div>
+                <p style={{ fontSize: '0.68rem', color: 'var(--text-dim)', margin: '0.2rem 0 0' }}>
+                  Visible únicamente para Oscar Alegre, Nicolás Vitale y Benjamín García Abalos. Oculto para el resto de la escala.
+                </p>
+              </div>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800 }}>
+                {confidencial ? 'ACTIVADO' : 'NO'}
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* Nivel actividad */}
         <div style={{ marginBottom: '1.1rem' }}>

@@ -193,6 +193,11 @@ export default function RegistroModal({ registro, onClose, onCreateTarea, onCrea
           {/* Estado general + escalamiento */}
           <div className="flex flex-wrap items-center gap-2">
             {estadoChip(registro.estado_general)}
+            {registro.confidencial && (
+              <span className="chip chip-yellow flex items-center gap-1">
+                🔒 Confidencial
+              </span>
+            )}
             {registro.requiere_escalamiento && (
               <span className="chip chip-red flex items-center gap-1">
                 <AlertTriangle size={10} /> Escalamiento

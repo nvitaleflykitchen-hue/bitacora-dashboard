@@ -209,3 +209,16 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx eslint src/views/PlanesPrivados.jsx src/lib/privatePlans.js src/views/PlanesPrivados.test.jsx`: `0` errores.
   - `npx vitest run --maxWorkers=2 src/views/PlanesPrivados.test.jsx`: `8/8` aprobados.
   - `npm run build`: `4019` módulos en `16.22 s`.
+
+## 2026-12-09 (tarde) — Antigravity agrega opción "Reporte confidencial" en Nuevo Reporte
+- Rama: `antigravity/copiloto-fly-ops`.
+- Objetivo: permitir que Oscar Alegre (`alegre.oscar@yahoo.com.ar`), Nicolás (`nicolasvitale8@gmail.com`) y Benjamín (`gerencia@flykitchen.com.ar`) marquen un reporte completo como confidencial en `+ Nuevo Reporte`, oculto para el resto de la escala.
+- Archivos creados/modificados:
+  - `supabase/migrations/20261209194500_registros_confidenciales.sql`: agrega columna `confidencial boolean NOT NULL DEFAULT false`, excluye `confidencial = true` del índice único `registros_sede_turno_dia_uq` y crea políticas RLS `AS RESTRICTIVE` (`SELECT` e `INSERT`) limitadas a los 3 emails autorizados. Pendiente de ejecución por el usuario.
+  - `src/lib/access.js`: helper `canUseConfidentialReport(email)`.
+  - `src/mobile/MobileReporte.jsx`: interruptor **🔒 Reporte confidencial** visible solo para esos 3 usuarios; al activarlo omite duplicado del turno y no genera escalamientos ni tickets públicos.
+  - `src/components/RegistroModal.jsx`: badge `🔒 Confidencial` en el detalle del registro.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint src/lib/access.js src/mobile/MobileReporte.jsx src/components/RegistroModal.jsx`: `0` errores.
+  - `npx vitest run --maxWorkers=2 src/lib/access.test.js`: `26/26` aprobados.
+  - `npm run build`: `4019` módulos en `23.55 s`.
