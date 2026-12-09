@@ -45,8 +45,9 @@ BEGIN
       -- Nicolás y Calidad
       OR lower(coalesce(p.email, '')) IN (
         'nicolasvitale8@gmail.com',
-        'tecnica@flykitchen.com.ar',
-        'fabifranco13@gmail.com'
+        'calidad@flykitchen.com.ar',
+        'calidadfk2026@gmail.com',
+        'tecnica@flykitchen.com.ar'
       )
     )
   ),
