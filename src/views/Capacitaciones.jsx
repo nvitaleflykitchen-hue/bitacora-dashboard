@@ -42,6 +42,8 @@ export default function Capacitaciones({ mobile = false }) {
   const [activeTab, setActiveTab] = useState('sesiones')
   const [scaleCode, setScaleCode] = useState('')
   const [profileFilter, setProfileFilter] = useState('')
+  const [matrixSearch, setMatrixSearch] = useState('')
+  const [matrixStatusFilter, setMatrixStatusFilter] = useState('')
   const [matrixPeople, setMatrixPeople] = useState([])
   const draft = useFormDraft({
     key:user?.id ? `capacitacion-${user.id}` : null,
@@ -185,8 +187,24 @@ export default function Capacitaciones({ mobile = false }) {
     [matrixPeople, items, scaleCode, profileFilter]
   )
 
+  const filteredMatrixRows = useMemo(() => {
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const term = norm(matrixSearch.trim())
+    return matrix.rows.filter(row => {
+      if (term) {
+        const hay = norm(`${row.person.apellido || ''} ${row.person.nombre || ''} ${row.person.puesto || ''}`)
+        if (!hay.includes(term)) return false
+      }
+      if (matrixStatusFilter === 'blocked' && row.habilitadoRampa) return false
+      if (matrixStatusFilter === 'alerts' && row.expiringSoon === 0) return false
+      if (matrixStatusFilter === 'expired' && row.missingOrExpired === 0) return false
+      if (matrixStatusFilter === 'ok' && (row.missingOrExpired > 0 || row.expiringSoon > 0)) return false
+      return true
+    })
+  }, [matrix.rows, matrixSearch, matrixStatusFilter])
+
   const exportLegajoCsv = () => {
-    const csv = buildAuditLegajoCsv(matrix.rows)
+    const csv = buildAuditLegajoCsv(filteredMatrixRows)
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -226,17 +244,32 @@ export default function Capacitaciones({ mobile = false }) {
     {activeTab === 'matriz' && (
       <div style={{ display:'grid', gap:14 }}>
         <div style={{ display:'flex', gap:10, flexWrap:'wrap', alignItems:'center', justifyContent:'space-between' }}>
-          <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
-            <select aria-label="Filtrar por escala" className="input-dark" style={{ ...input, maxWidth:240 }} value={scaleCode} onChange={e => setScaleCode(e.target.value)}>
+          <div style={{ display:'flex', gap:10, flexWrap:'wrap', flex:1 }}>
+            <input
+              aria-label="Buscar persona o puesto en matriz"
+              className="input-dark"
+              style={{ ...input, maxWidth:240 }}
+              placeholder="Buscar nombre o puesto…"
+              value={matrixSearch}
+              onChange={e => setMatrixSearch(e.target.value)}
+            />
+            <select aria-label="Filtrar por escala" className="input-dark" style={{ ...input, maxWidth:230 }} value={scaleCode} onChange={e => setScaleCode(e.target.value)}>
               <option value="">Todas las escalas (COR, ROS, MDZ, SLA, TUC)</option>
               {ESCALAS_COPA.map(es => <option key={es.code} value={es.code}>{es.label}</option>)}
             </select>
-            <select aria-label="Filtrar por perfil operativo" className="input-dark" style={{ ...input, maxWidth:240 }} value={profileFilter} onChange={e => setProfileFilter(e.target.value)}>
+            <select aria-label="Filtrar por perfil operativo" className="input-dark" style={{ ...input, maxWidth:210 }} value={profileFilter} onChange={e => setProfileFilter(e.target.value)}>
               <option value="">Todos los perfiles (P1–P5)</option>
               {PERFILES_COPA.map(pr => <option key={pr.code} value={pr.code}>{pr.label}</option>)}
             </select>
+            <select aria-label="Filtrar por estado de cumplimiento" className="input-dark" style={{ ...input, maxWidth:220 }} value={matrixStatusFilter} onChange={e => setMatrixStatusFilter(e.target.value)}>
+              <option value="">Todos los estados</option>
+              <option value="blocked">Solo no habilitados en rampa</option>
+              <option value="alerts">Con alertas (60d / 30d)</option>
+              <option value="expired">Con vencidos o sin registro</option>
+              <option value="ok">100% vigentes</option>
+            </select>
           </div>
-          <button type="button" className="btn-ghost" style={{ minHeight:44 }} onClick={exportLegajoCsv} disabled={!matrix.rows.length}>
+          <button type="button" className="btn-ghost" style={{ minHeight:44 }} onClick={exportLegajoCsv} disabled={!filteredMatrixRows.length}>
             <Download size={15} /> Exportar Legajo Pre-IOSA (CSV)
           </button>
         </div>
@@ -255,12 +288,16 @@ export default function Capacitaciones({ mobile = false }) {
           </div>
         )}
 
-        <div className="glass p-3" style={{ overflowX:'auto' }}>
-          {!matrix.rows.length ? (
-            <p style={{ color:'var(--text-dim)', fontSize:'.82rem' }}>No hay personal activo asignado a la escala seleccionada.</p>
+        <div style={{ fontSize:'.72rem', color:'var(--text-dim)' }}>
+          Mostrando <strong style={{ color:'var(--text)' }}>{filteredMatrixRows.length}</strong> de {matrix.rows.length} personas
+        </div>
+
+        <div className="glass p-3" style={{ overflowX:'auto', overflowY:'auto', maxHeight: mobile ? '65vh' : '56vh' }}>
+          {!filteredMatrixRows.length ? (
+            <p style={{ color:'var(--text-dim)', fontSize:'.82rem' }}>No hay personal que coincida con los filtros seleccionados.</p>
           ) : (
             <table className="w-full text-left" style={{ fontSize:'.75rem', borderCollapse:'collapse' }}>
-              <thead>
+              <thead style={{ position:'sticky', top:0, zIndex:2, background:'var(--bg, #111215)' }}>
                 <tr style={{ borderBottom:'1px solid var(--line)', color:'var(--text-dim)' }}>
                   <th className="py-2 pr-3">Personal</th>
                   <th className="py-2 pr-3">Perfil</th>
@@ -269,7 +306,7 @@ export default function Capacitaciones({ mobile = false }) {
                 </tr>
               </thead>
               <tbody>
-                {matrix.rows.map(row => (
+                {filteredMatrixRows.map(row => (
                   <tr key={row.person.id} style={{ borderBottom:'1px solid rgba(255,255,255,.06)' }}>
                     <td className="py-2 pr-3">
                       <strong>{row.person.apellido}, {row.person.nombre}</strong>

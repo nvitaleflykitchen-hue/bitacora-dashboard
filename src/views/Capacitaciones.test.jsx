@@ -68,6 +68,11 @@ describe('Capacitaciones · Plan Escalas Copa/IOSA', () => {
     expect(screen.getByText('Cumplimiento Global')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Exportar Legajo Pre-IOSA/ })).toBeTruthy()
 
+    fireEvent.change(screen.getByLabelText('Buscar persona o puesto en matriz'), { target: { value: 'inexistente' } })
+    expect(screen.getByText(/No hay personal que coincida/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Buscar persona o puesto en matriz'), { target: { value: 'oscar' } })
+    expect(screen.getByText(/Alegre, Oscar/)).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: 'Multi-Aerolínea (Copa · W2F · Arajet)' }))
     expect(screen.getByText(/World2Fly \(W2F\)/)).toBeTruthy()
     expect(screen.getByText('Arajet')).toBeTruthy()
