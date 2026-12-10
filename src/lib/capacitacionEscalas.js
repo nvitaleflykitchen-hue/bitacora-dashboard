@@ -1,97 +1,73 @@
 export const ESCALAS_COPA = [
-  { code: 'COR', label: 'Córdoba (COR)', sedeIds: [21, 24], rolOperativo: 'Planta Central y Hub Operativo' },
-  { code: 'ROS', label: 'Rosario (ROS)', sedeIds: [10], rolOperativo: 'Escala operativa' },
-  { code: 'MDZ', label: 'Mendoza (MDZ)', sedeIds: [19], rolOperativo: 'Escala operativa' },
-  { code: 'SLA', label: 'Salta (SLA)', sedeIds: [20], rolOperativo: 'Escala operativa' },
-  { code: 'TUC', label: 'Tucumán (TUC)', sedeIds: [18], rolOperativo: 'Escala incorporada (Adenda 2025)' },
+  { code: 'COR', label: 'Córdoba (COR)', sedeIds: [21, 24], adpEmisor: 'ANAC / Aeropuertos Argentina (AA2000)', aerolineas: ['Copa Airlines'] },
+  { code: 'ROS', label: 'Rosario (ROS)', sedeIds: [10], adpEmisor: 'Jurisdicción Local / Provincia de Santa Fe (AIR Rosario)', aerolineas: ['Copa Airlines', 'World2Fly (W2F)'] },
+  { code: 'MDZ', label: 'Mendoza (MDZ)', sedeIds: [19], adpEmisor: 'ANAC / Aeropuertos Argentina (AA2000)', aerolineas: ['Copa Airlines'] },
+  { code: 'SLA', label: 'Salta (SLA)', sedeIds: [20], adpEmisor: 'ANAC / Aeropuertos Argentina (AA2000)', aerolineas: ['Copa Airlines'] },
+  { code: 'TUC', label: 'Tucumán (TUC)', sedeIds: [18], adpEmisor: 'ANAC / Aeropuertos Argentina (AA2000)', aerolineas: ['Copa Airlines'] },
 ]
 
 export const ALL_COPA_SEDE_IDS = new Set(ESCALAS_COPA.flatMap(e => e.sedeIds))
 
 export const PERFILES_COPA = [
-  { code: 'P1', label: 'P1 · Cocina y Producción' },
+  { code: 'P1', label: 'P1 · Cocina y Producción (Planta)' },
   { code: 'P2', label: 'P2 · Armado y Despacho (Runners)' },
   { code: 'P3', label: 'P3 · Choferes y Operadores GSE' },
   { code: 'P4', label: 'P4 · Señaleros / Ayudantes Rampa' },
-  { code: 'P5', label: 'P5 · Supervisión y Focales' },
+  { code: 'P5', label: 'P5 · Responsables de Escala y Supervisores' },
 ]
 
 export const CURSOS_COPA = [
+  { codigo: 'HAB-01', nombre: 'Carnet de Conducir Nacional', perfiles: ['P3', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'Municipio / ANSV' },
+  { codigo: 'HAB-02', nombre: 'Curso ANAC (Operación/Manejo en Aeródromo)', perfiles: ['P3', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'ANAC / Centro habilitado' },
+  { codigo: 'HAB-03', nombre: 'ADP — Autorización de Conducción en Plataforma', perfiles: ['P3', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'AA2000/ANAC (COR,MDZ,SLA,TUC) · AIR (ROS)' },
+  { codigo: 'SEC-01', nombre: 'PSA 001 — Seguridad de la Aviación Básico', perfiles: ['P2', 'P3', 'P4', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'Policía de Seguridad Aeroportuaria' },
+  { codigo: 'SEC-02', nombre: 'PSA 004 — Supervisor en Seguridad Aeroportuaria', perfiles: ['P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'Policía de Seguridad Aeroportuaria' },
+  { codigo: 'COPA-01', nombre: 'AVSEC y Control de Precintos — Copa Airlines', perfiles: ['P2', 'P3', 'P4', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'Copa Airlines / Focal RRHH' },
+  { codigo: 'COPA-02', nombre: 'SMS y Respuesta a Emergencias — Copa Airlines', perfiles: ['P1', 'P2', 'P3', 'P4', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: false, entidad: 'Copa Airlines / Focal RRHH' },
+  { codigo: 'COPA-03', nombre: 'Seguridad en Rampa (Airside) — Copa Airlines', perfiles: ['P3', 'P4', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: true, entidad: 'Copa Airlines / Focal RRHH' },
+  { codigo: 'COPA-04', nombre: 'Estándares Operativos AAB y Cocinas Copa', perfiles: ['P1', 'P2', 'P3', 'P4', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: false, entidad: 'Copa Airlines -> Replica Focal RRHH' },
+  { codigo: 'IATA-01', nombre: 'Mercancías Peligrosas (IATA CBTA — Hielo Seco UN 1845)', perfiles: ['P2', 'P3', 'P5'], vigenciaMeses: 24, notaMinima: 80, toleranciaCero: true, entidad: 'Escuela IATA / Autoridad Aeronáutica' },
+  { codigo: 'CAL-01', nombre: 'Inocuidad, BPM, Alérgenos y Comidas Especiales', perfiles: ['P1', 'P2', 'P5'], vigenciaMeses: 12, notaMinima: null, toleranciaCero: false, entidad: 'Jefatura de Calidad / Técnica Fly Kitchen' },
+]
+
+export const HOMOLOGACION_AEROLINEAS = [
   {
-    codigo: '01',
-    nombre: 'Estándares Corporativos AAB y Cocinas Copa',
-    perfiles: ['P1', 'P2', 'P3', 'P4', 'P5'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: false,
-    entidad: 'Copa Airlines -> Replica Focal Fly Kitchen',
+    aerolinea: 'Copa Airlines',
+    normativa: 'Manual AAB (Rev. 07), Abastecimiento (Rev. 02), Mercancías Peligrosas (Rev. 06) · IOSA',
+    requisitosClave: 'Precintos azules numerados, 3 paradas en rampa, velocidades 10/3 km/h, sin mariscos en Crew, IATA UN 1845 (80%).',
   },
   {
-    codigo: '02',
-    nombre: 'Seguridad en Plataforma / Rampa (Airside)',
-    perfiles: ['P3', 'P4', 'P5'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: true,
-    entidad: 'Copa Airlines / Programa Interno + Autoridad Local',
+    aerolinea: 'World2Fly (W2F)',
+    normativa: 'Base común IOSA / EASA + Operación MAD–ROS–MAD (WFL2075/2076)',
+    requisitosClave: 'Crew Meals 50% / 50% (Cmte. y F/O siempre con opciones diferentes), ACK inmediato en Daily Catering Order, precintos A350/A330.',
   },
   {
-    codigo: '03',
-    nombre: 'Conducción en Plataforma y Operación GSE',
-    perfiles: ['P3'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: true,
-    entidad: 'Certificación interna Fly Kitchen + PSA',
-  },
-  {
-    codigo: '04',
-    nombre: 'Mercancías Peligrosas (IATA CBTA - Hielo Seco UN 1845)',
-    perfiles: ['P2', 'P3', 'P5'],
-    vigenciaMeses: 24,
-    notaMinima: 80,
-    toleranciaCero: true,
-    entidad: 'Escuela IATA / Autoridad Aeronáutica',
-  },
-  {
-    codigo: '05',
-    nombre: 'Seguridad de la Aviación (AVSEC) y Precintos',
-    perfiles: ['P2', 'P3', 'P4', 'P5'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: true,
-    entidad: 'Programa AVSEC Copa + Curso PSA Local',
-  },
-  {
-    codigo: '06',
-    nombre: 'SMS (Seguridad Operacional) y Emergencias',
-    perfiles: ['P1', 'P2', 'P3', 'P4', 'P5'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: false,
-    entidad: 'Capacitación interna alineada a Manual SMS Copa',
-  },
-  {
-    codigo: '07',
-    nombre: 'Inocuidad, BPM, Alérgenos y Comidas Especiales',
-    perfiles: ['P1', 'P2', 'P5'],
-    vigenciaMeses: 12,
-    notaMinima: null,
-    toleranciaCero: false,
-    entidad: 'Calidad / Técnica Fly Kitchen',
+    aerolinea: 'Arajet',
+    normativa: 'IDAC (RAD 121) + Estándares IOSA · Homologación en Station Readiness',
+    requisitosClave: 'Credenciales ANAC / ADP / PSA 001-004 vigentes + estiba y trincado de carros en Boeing 737 MAX 8 (homologado con Copa).',
   },
 ]
 
 export const CRONOGRAMA_COPA = [
-  { periodo: 'Enero', actividad: 'Consolidación del Plan Anual y solicitud de fechas recurrentes a Copa Airlines.', responsable: 'Focal de Entrenamiento', entregable: 'Calendario anual aprobado' },
-  { periodo: 'Febrero – Marzo', actividad: 'Asistencia del Focal al curso corporativo de Copa y réplica inicial en las 5 escalas (COR, ROS, MDZ, SLA, TUC).', responsable: 'Focal + Referentes Locales', entregable: 'Planillas firmadas + Evaluaciones' },
-  { periodo: 'Abril – Mayo', actividad: 'Campaña de recertificación de Seguridad en Plataforma (Airside), GSE y SMS.', responsable: 'Operaciones + Calidad', entregable: 'Certificados internos + Revisión licencias' },
+  { periodo: 'Enero', actividad: 'Consolidación del Plan Anual y solicitud de fechas recurrentes a Copa Airlines.', responsable: 'Encargado de RRHH (Focal)', entregable: 'Calendario anual aprobado' },
+  { periodo: 'Febrero – Marzo', actividad: 'Réplica inicial en las 5 escalas (COR, ROS, MDZ, SLA, TUC) y validación de estándares W2F/Arajet.', responsable: 'Focal RRHH + Responsables de Escala', entregable: 'Planillas firmadas + Evaluaciones' },
+  { periodo: 'Abril – Mayo', actividad: 'Campaña de recertificación de Seguridad en Plataforma (Airside), ANAC, ADP y SMS.', responsable: 'RRHH + Calidad', entregable: 'Certificados internos + Revisión licencias/ADP' },
   { periodo: 'Junio', actividad: '1ª Auditoría Interna Pre-IOSA (revisión cruzada de legajos en las 5 escalas).', responsable: 'Aseguramiento de la Calidad', entregable: 'Informe de desvíos y cierre en 15 días' },
-  { periodo: 'Agosto – Septiembre', actividad: 'Actualización en Inocuidad, Alérgenos, SPML y AVSEC (Precintos).', responsable: 'Calidad + Seguridad', entregable: 'Registros + Auditoría de sellos' },
+  { periodo: 'Agosto – Septiembre', actividad: 'Actualización en Inocuidad, Alérgenos, SPML, Crew Meals W2F y AVSEC/PSA.', responsable: 'Calidad + Seguridad', entregable: 'Registros + Auditoría de sellos' },
   { periodo: 'Octubre', actividad: '2ª Auditoría Interna Pre-IOSA (simulación de inspección Copa Airlines).', responsable: 'Aseguramiento de la Calidad', entregable: 'Carpeta de auditoría 100% cerrada' },
-  { periodo: 'Noviembre – Diciembre', actividad: 'Revisión de vencimientos bianuales de Mercancías Peligrosas (IATA) y balance anual.', responsable: 'RRHH + Focal', entregable: 'Matriz de vencimientos actualizada' },
-  { periodo: 'Permanente (Mensual)', actividad: 'Control de alertas de vencimiento a 60, 30 y 15 días (cursos, licencias y credenciales PSA).', responsable: 'RRHH / Referente Local', entregable: 'Tablero de control actualizado' },
+  { periodo: 'Noviembre – Diciembre', actividad: 'Revisión de vencimientos bianuales de Mercancías Peligrosas (IATA) y balance anual.', responsable: 'RRHH + Calidad', entregable: 'Matriz de vencimientos actualizada' },
+  { periodo: 'Permanente (Mensual)', actividad: 'Control de alertas de vencimiento a 60 días (Amarillo) y 30/15 días (Naranja) en AppGestión.', responsable: 'Encargado de RRHH / Responsable Local', entregable: 'Tablero de control actualizado' },
 ]
+
+const LEGACY_CODE_MAP = {
+  '01': 'COPA-04',
+  '02': 'COPA-03',
+  '03': 'HAB-03',
+  '04': 'IATA-01',
+  '05': 'COPA-01',
+  '06': 'COPA-02',
+  '07': 'CAL-01',
+}
 
 export function inferCopaProfile(person = {}) {
   if (person.perfil_operativo_copa && /^P[1-5]$/.test(person.perfil_operativo_copa)) {
@@ -101,7 +77,7 @@ export function inferCopaProfile(person = {}) {
   if (/encargad|supervis|jefe|geren|calidad|coord|focal|responsable/.test(puesto)) return 'P5'
   if (/chofer|conduct|gse|camion|cami[oó]n|repart/.test(puesto)) return 'P3'
   if (/se[ñn]aler|rampa|estiba/.test(puesto)) return 'P4'
-  if (/armad|despach|runner|precint|rampa/.test(puesto)) return 'P2'
+  if (/armad|despach|runner|precint/.test(puesto)) return 'P2'
   return 'P1'
 }
 
@@ -114,15 +90,21 @@ export function computeExpirationDate(fechaStr, vigenciaMeses) {
 }
 
 export function inferCourseCode(training = {}) {
-  if (training.curso_codigo) return training.curso_codigo
+  if (training.curso_codigo) {
+    return LEGACY_CODE_MAP[training.curso_codigo] || training.curso_codigo
+  }
   const text = `${training.titulo || ''} ${training.objetivo || ''}`.toLowerCase()
-  if (/mercanc[ií]as peligrosas|iata|hielo seco|un\s*1845/.test(text)) return '04'
-  if (/plataforma|airside|rampa/.test(text)) return '02'
-  if (/conducci[oó]n|gse|hi-loader/.test(text)) return '03'
-  if (/avsec|precint|sello/.test(text)) return '05'
-  if (/sms|seguridad operacional|emergenc/.test(text)) return '06'
-  if (/inocuidad|bpm|al[eé]rgen|spml|vgml|gfml|ksml/.test(text)) return '07'
-  if (/est[aá]ndares.*copa|aab/.test(text)) return '01'
+  if (/carnet.*conduc|licencia.*conduc/.test(text)) return 'HAB-01'
+  if (/anac/.test(text)) return 'HAB-02'
+  if (/adp|conducci[oó]n.*plataforma|gse/.test(text)) return 'HAB-03'
+  if (/psa\s*004|supervisor.*psa/.test(text)) return 'SEC-02'
+  if (/psa\s*001|psa.*b[aá]sico/.test(text)) return 'SEC-01'
+  if (/mercanc[ií]as peligrosas|iata|hielo seco|un\s*1845/.test(text)) return 'IATA-01'
+  if (/avsec|precint|sello/.test(text)) return 'COPA-01'
+  if (/sms|seguridad operacional|emergenc/.test(text)) return 'COPA-02'
+  if (/plataforma|airside|rampa/.test(text)) return 'COPA-03'
+  if (/est[aá]ndares.*copa|aab/.test(text)) return 'COPA-04'
+  if (/inocuidad|bpm|al[eé]rgen|spml|vgml|gfml|ksml/.test(text)) return 'CAL-01'
   return null
 }
 
@@ -133,13 +115,12 @@ function diffDays(dateIso, todayIso) {
 }
 
 export function classifyExpiration(fechaVencimiento, todayIso) {
-  if (!fechaVencimiento) return { status: 'sin_registro', label: 'Sin registro', daysLeft: null }
+  if (!fechaVencimiento) return { status: 'sin_registro', label: 'Sin registro', color: '#FF5A5A', daysLeft: null }
   const daysLeft = diffDays(String(fechaVencimiento).slice(0, 10), todayIso)
-  if (daysLeft < 0) return { status: 'vencido', label: `Vencido (${Math.abs(daysLeft)}d)`, daysLeft }
-  if (daysLeft <= 15) return { status: 'por_vencer_15', label: `Vence en ${daysLeft}d`, daysLeft }
-  if (daysLeft <= 30) return { status: 'por_vencer_30', label: `Vence en ${daysLeft}d`, daysLeft }
-  if (daysLeft <= 60) return { status: 'por_vencer_60', label: `Vence en ${daysLeft}d`, daysLeft }
-  return { status: 'vigente', label: 'Vigente', daysLeft }
+  if (daysLeft <= 0) return { status: 'vencido', label: daysLeft === 0 ? 'Vence hoy' : `Vencido (${Math.abs(daysLeft)}d)`, color: '#FF5A5A', daysLeft }
+  if (daysLeft <= 30) return { status: 'alerta_naranja', label: `Crítico ${daysLeft}d`, color: '#FB923C', daysLeft }
+  if (daysLeft <= 60) return { status: 'alerta_amarilla', label: `Preventivo ${daysLeft}d`, color: '#FACC15', daysLeft }
+  return { status: 'vigente', label: 'Vigente', color: 'var(--phosphor)', daysLeft }
 }
 
 export function evaluatePersonCompliance({ person, trainings = [], today = new Date() }) {
@@ -174,7 +155,7 @@ export function evaluatePersonCompliance({ person, trainings = [], today = new D
     if (evalState.status === 'vencido' || evalState.status === 'sin_registro') {
       missingOrExpired += 1
       if (curso.toleranciaCero) rampBlocked = true
-    } else if (evalState.status.startsWith('por_vencer')) {
+    } else if (evalState.status === 'alerta_naranja' || evalState.status === 'alerta_amarilla') {
       expiringSoon += 1
     }
   }
@@ -211,6 +192,7 @@ export function buildScaleMatrix({ people = [], trainings = [], scaleCode = '', 
   const blockedCount = rows.filter(r => !r.habilitadoRampa).length
 
   return {
+    activeScale,
     rows,
     kpis: {
       totalPeople: rows.length,
@@ -237,7 +219,7 @@ export function buildAuditLegajoCsv(matrixRows = []) {
       `${row.person.apellido || ''}, ${row.person.nombre || ''}`.trim(),
       row.person.puesto || '',
       row.profile,
-      row.habilitadoRampa ? 'SI' : 'NO HABILITADO',
+      row.habilitadoRampa ? 'SI' : 'NO HABILITADO PARA OPERAR EN RAMPA / VUELO',
       ...CURSOS_COPA.map(c => {
         const st = row.coursesStatus[c.codigo]
         if (!st) return 'No aplica'

@@ -233,3 +233,8 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx eslint`: `0` errores.
   - `npx vitest run --maxWorkers=2 src/lib/capacitacionEscalas.test.js src/views/Capacitaciones.test.jsx`: `2` archivos, `4/4` tests aprobados.
   - `npm run build`: `4020` módulos en `11.27 s`.
+- Actualización multi-aerolínea y 11 códigos (`HAB-01..03`, `SEC-01..02`, `COPA-01..04`, `IATA-01`, `CAL-01`):
+  - Jurisdicción ADP diferenciada (`AA2000/ANAC` en COR/MDZ/SLA/TUC vs `AIR Rosario` en ROS).
+  - Semáforo 4 colores (`> 60d`, `60–31d` Amarillo, `30–1d` Naranja, `<= 0` Rojo).
+  - Pestaña **Multi-Aerolínea (Copa · W2F · Arajet)** en `Capacitaciones.jsx`.
+  - Verificación: `eslint` `0` errores, Vitest `4/4` aprobados, `npm run build` (`4020` módulos en `9.68 s`).

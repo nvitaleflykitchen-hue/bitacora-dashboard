@@ -13,6 +13,7 @@ import {
   ESCALAS_COPA,
   PERFILES_COPA,
   CURSOS_COPA,
+  HOMOLOGACION_AEROLINEAS,
   CRONOGRAMA_COPA,
   buildScaleMatrix,
   buildAuditLegajoCsv,
@@ -206,6 +207,7 @@ export default function Capacitaciones({ mobile = false }) {
       {[
         ['sesiones', 'Sesiones'],
         ['matriz', 'Matriz por Escala (Copa/IOSA)'],
+        ['homologacion', 'Multi-Aerolínea (Copa · W2F · Arajet)'],
         ['cronograma', 'Cronograma Anual'],
       ].map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'btn-primary' : 'btn-ghost'} onClick={() => setActiveTab(id)}>
@@ -241,10 +243,17 @@ export default function Capacitaciones({ mobile = false }) {
 
         <div style={{ display:'grid', gridTemplateColumns:mobile ? '1fr 1fr' : 'repeat(4,1fr)', gap:10 }}>
           <div className="glass p-3"><small style={{ color:'var(--text-dim)' }}>Cumplimiento Global</small><strong style={{ display:'block', fontSize:'1.25rem', color:'var(--phosphor)' }}>{matrix.kpis.compliancePct}%</strong></div>
-          <div className="glass p-3"><small style={{ color:'var(--text-dim)' }}>Por vencer (≤ 60 días)</small><strong style={{ display:'block', fontSize:'1.25rem', color:'#FACC15' }}>{matrix.kpis.expiringCount}</strong></div>
+          <div className="glass p-3"><small style={{ color:'var(--text-dim)' }}>Alertas (60d / 30d)</small><strong style={{ display:'block', fontSize:'1.25rem', color:'#FACC15' }}>{matrix.kpis.expiringCount}</strong></div>
           <div className="glass p-3"><small style={{ color:'var(--text-dim)' }}>Vencidos / Sin registro</small><strong style={{ display:'block', fontSize:'1.25rem', color:'#FF5A5A' }}>{matrix.kpis.expiredOrMissingCount}</strong></div>
           <div className="glass p-3"><small style={{ color:'var(--text-dim)' }}>Bloqueados en rampa</small><strong style={{ display:'block', fontSize:'1.25rem', color:matrix.kpis.blockedCount ? '#FF5A5A' : 'var(--phosphor)' }}>{matrix.kpis.blockedCount} / {matrix.kpis.totalPeople}</strong></div>
         </div>
+
+        {matrix.activeScale && (
+          <div className="glass p-3" style={{ fontSize:'.76rem', display:'flex', gap:16, flexWrap:'wrap', justifyContent:'space-between' }}>
+            <span><strong>Emisor ADP ({matrix.activeScale.code}):</strong> {matrix.activeScale.adpEmisor}</span>
+            <span style={{ color:'var(--phosphor)' }}><strong>Operación homologada:</strong> {matrix.activeScale.aerolineas.join(' · ')}</span>
+          </div>
+        )}
 
         <div className="glass p-3" style={{ overflowX:'auto' }}>
           {!matrix.rows.length ? (
@@ -276,9 +285,8 @@ export default function Capacitaciones({ mobile = false }) {
                     {CURSOS_COPA.map(c => {
                       const st = row.coursesStatus[c.codigo]
                       if (!st) return <td key={c.codigo} className="py-2 pr-2" style={{ color:'var(--text-dim)' }}>—</td>
-                      const color = st.status === 'vigente' ? 'var(--phosphor)' : st.status.startsWith('por_vencer') ? '#FACC15' : '#FF5A5A'
                       return (
-                        <td key={c.codigo} className="py-2 pr-2" style={{ color }} title={st.vencimiento ? `Vence: ${st.vencimiento}` : st.label}>
+                        <td key={c.codigo} className="py-2 pr-2" style={{ color: st.color }} title={st.vencimiento ? `Vence: ${st.vencimiento}` : st.label}>
                           {st.label}
                         </td>
                       )
@@ -288,6 +296,26 @@ export default function Capacitaciones({ mobile = false }) {
               </tbody>
             </table>
           )}
+        </div>
+      </div>
+    )}
+
+    {activeTab === 'homologacion' && (
+      <div className="glass p-4" style={{ display:'grid', gap:12 }}>
+        <div>
+          <h3 style={{ fontWeight:800 }}>Homologación Multi-Aerolínea y Jurisdicciones ADP</h3>
+          <p style={{ color:'var(--text-dim)', fontSize:'.76rem', marginTop:4 }}>
+            Base común homologada (HAB-01..03, SEC-01/02, IATA-01) + requisitos operativos específicos por aerolínea.
+          </p>
+        </div>
+        <div style={{ display:'grid', gap:10 }}>
+          {HOMOLOGACION_AEROLINEAS.map(item => (
+            <article key={item.aerolinea} className="glass p-3">
+              <strong style={{ color:'var(--phosphor)' }}>{item.aerolinea}</strong>
+              <p style={{ color:'var(--text-dim)', fontSize:'.72rem', marginTop:4 }}>{item.normativa}</p>
+              <p style={{ fontSize:'.76rem', marginTop:6 }}>{item.requisitosClave}</p>
+            </article>
+          ))}
         </div>
       </div>
     )}

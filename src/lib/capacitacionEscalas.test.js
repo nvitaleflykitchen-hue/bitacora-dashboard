@@ -21,14 +21,14 @@ describe('capacitacionEscalas', () => {
     const trainings = [
       {
         id: 't-1',
-        curso_codigo: '04',
+        curso_codigo: 'IATA-01',
         fecha: '2026-06-01',
         vigencia_meses: 24,
         capacitacion_asistentes: [{ persona_id: 'p-1', estado: 'presente', nota: 75 }],
       },
       {
         id: 't-2',
-        curso_codigo: '02',
+        curso_codigo: 'COPA-03',
         fecha: '2026-06-01',
         vigencia_meses: 12,
         capacitacion_asistentes: [{ persona_id: 'p-1', estado: 'presente' }],
@@ -36,8 +36,8 @@ describe('capacitacionEscalas', () => {
     ]
 
     const result = evaluatePersonCompliance({ person: chofer, trainings, today: new Date('2026-12-10T12:00:00Z') })
-    expect(result.coursesStatus['02'].status).toBe('vigente')
-    expect(result.coursesStatus['04'].status).toBe('sin_registro')
+    expect(result.coursesStatus['COPA-03'].status).toBe('vigente')
+    expect(result.coursesStatus['IATA-01'].status).toBe('sin_registro')
     expect(result.habilitadoRampa).toBe(false)
   })
 

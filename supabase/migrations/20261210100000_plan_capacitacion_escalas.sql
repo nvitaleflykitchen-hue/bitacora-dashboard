@@ -1,9 +1,11 @@
--- Plan Integral de Capacitación y Control de Habilitaciones — Operación Copa Airlines / IOSA
+-- Plan Integral de Capacitación y Control de Habilitaciones Aeroportuarias — Fly Kitchen
+-- Homologado para Copa Airlines, World2Fly (W2F) y Arajet
 -- Escalas: COR (21, 24), ROS (10), MDZ (19), SLA (20), TUC (18)
 
 CREATE TABLE IF NOT EXISTS bitacora.capacitacion_cursos (
   codigo text PRIMARY KEY,
   nombre text NOT NULL,
+  categoria text NOT NULL DEFAULT 'Aerolínea',
   perfiles_obligados text[] NOT NULL,
   vigencia_meses integer NOT NULL CHECK (vigencia_meses IN (12, 24)),
   nota_minima integer,
@@ -12,17 +14,25 @@ CREATE TABLE IF NOT EXISTS bitacora.capacitacion_cursos (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-INSERT INTO bitacora.capacitacion_cursos (codigo, nombre, perfiles_obligados, vigencia_meses, nota_minima, retencion_meses, tolerancia_cero)
+ALTER TABLE bitacora.capacitacion_cursos
+  ADD COLUMN IF NOT EXISTS categoria text NOT NULL DEFAULT 'Aerolínea';
+
+INSERT INTO bitacora.capacitacion_cursos (codigo, nombre, categoria, perfiles_obligados, vigencia_meses, nota_minima, retencion_meses, tolerancia_cero)
 VALUES
-  ('01', 'Estándares Corporativos AAB y Cocinas Copa', ARRAY['P1','P2','P3','P4','P5'], 12, NULL, 36, false),
-  ('02', 'Seguridad en Plataforma / Rampa (Airside)', ARRAY['P3','P4','P5'], 12, NULL, 36, true),
-  ('03', 'Conducción en Plataforma y Operación GSE', ARRAY['P3'], 12, NULL, 36, true),
-  ('04', 'Mercancías Peligrosas (IATA CBTA - Hielo Seco UN 1845)', ARRAY['P2','P3','P5'], 24, 80, 36, true),
-  ('05', 'Seguridad de la Aviación (AVSEC) y Precintos', ARRAY['P2','P3','P4','P5'], 12, NULL, 36, true),
-  ('06', 'SMS (Seguridad Operacional) y Emergencias', ARRAY['P1','P2','P3','P4','P5'], 12, NULL, 36, false),
-  ('07', 'Inocuidad, BPM, Alérgenos y Comidas Especiales', ARRAY['P1','P2','P5'], 12, NULL, 36, false)
+  ('HAB-01', 'Carnet de Conducir Nacional', 'Habilitación', ARRAY['P3','P5'], 12, NULL, 36, true),
+  ('HAB-02', 'Curso ANAC (Operación/Manejo en Aeródromo)', 'Habilitación', ARRAY['P3','P5'], 12, NULL, 36, true),
+  ('HAB-03', 'ADP — Autorización de Conducción en Plataforma', 'Habilitación', ARRAY['P3','P5'], 12, NULL, 36, true),
+  ('SEC-01', 'PSA 001 — Seguridad de la Aviación Básico', 'Seguridad', ARRAY['P2','P3','P4','P5'], 12, NULL, 36, true),
+  ('SEC-02', 'PSA 004 — Supervisor en Seguridad Aeroportuaria', 'Seguridad', ARRAY['P5'], 12, NULL, 36, true),
+  ('COPA-01', 'AVSEC y Control de Precintos — Copa Airlines', 'Aerolínea', ARRAY['P2','P3','P4','P5'], 12, NULL, 36, true),
+  ('COPA-02', 'SMS y Respuesta a Emergencias — Copa Airlines', 'Aerolínea', ARRAY['P1','P2','P3','P4','P5'], 12, NULL, 36, false),
+  ('COPA-03', 'Seguridad en Rampa (Airside) — Copa Airlines', 'Aerolínea', ARRAY['P3','P4','P5'], 12, NULL, 36, true),
+  ('COPA-04', 'Estándares Operativos AAB y Cocinas Copa', 'Aerolínea', ARRAY['P1','P2','P3','P4','P5'], 12, NULL, 36, false),
+  ('IATA-01', 'Mercancías Peligrosas (IATA CBTA — Hielo Seco UN 1845)', 'IATA', ARRAY['P2','P3','P5'], 24, 80, 36, true),
+  ('CAL-01', 'Inocuidad, BPM, Alérgenos y Comidas Especiales', 'Calidad', ARRAY['P1','P2','P5'], 12, NULL, 36, false)
 ON CONFLICT (codigo) DO UPDATE SET
   nombre = EXCLUDED.nombre,
+  categoria = EXCLUDED.categoria,
   perfiles_obligados = EXCLUDED.perfiles_obligados,
   vigencia_meses = EXCLUDED.vigencia_meses,
   nota_minima = EXCLUDED.nota_minima,
@@ -48,7 +58,7 @@ ALTER TABLE equipo.personas
   ADD COLUMN IF NOT EXISTS perfil_operativo_copa text
   CHECK (perfil_operativo_copa IS NULL OR perfil_operativo_copa IN ('P1','P2','P3','P4','P5'));
 
--- Alertas automáticas a 60, 30 y 15 días de capacitaciones por vencer en escalas
+-- Alertas automáticas a 60, 30 y 15 días de capacitaciones/habilitaciones por vencer en escalas
 CREATE OR REPLACE FUNCTION bitacora.fn_notificar_vencimientos_capacitacion()
 RETURNS integer
 LANGUAGE plpgsql
@@ -115,12 +125,12 @@ BEGIN
       'calidad',
       'capacitacion',
       d.asistente_id::text,
-      format('Capacitación por vencer (%s) · %s', d.ventana, d.persona_nombre),
+      format('Habilitación/Curso por vencer (%s) · %s', d.ventana, d.persona_nombre),
       format(
         '%s tiene "%s" con vencimiento el %s (en %s días).',
         d.persona_nombre, d.curso_nombre, to_char(d.fecha_vencimiento, 'DD/MM/YYYY'), d.dias_restantes
       ),
-      CASE WHEN d.dias_restantes <= 15 THEN 'critica' ELSE 'alta' END,
+      CASE WHEN d.dias_restantes <= 30 THEN 'critica' ELSE 'alta' END,
       '/#capacitaciones',
       format('cap_vencer:%s:%s:%s', d.asistente_id, to_char(d.fecha_vencimiento, 'YYYY-MM-DD'), d.ventana)
     FROM destinatarios d

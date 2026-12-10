@@ -68,6 +68,10 @@ describe('Capacitaciones · Plan Escalas Copa/IOSA', () => {
     expect(screen.getByText('Cumplimiento Global')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Exportar Legajo Pre-IOSA/ })).toBeTruthy()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Multi-Aerolínea (Copa · W2F · Arajet)' }))
+    expect(screen.getByText(/World2Fly \(W2F\)/)).toBeTruthy()
+    expect(screen.getByText('Arajet')).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: 'Cronograma Anual' }))
     expect(screen.getByText(/1ª Auditoría Interna Pre-IOSA/)).toBeTruthy()
   })
