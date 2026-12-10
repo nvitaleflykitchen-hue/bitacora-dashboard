@@ -222,3 +222,14 @@ Fecha/agente; objetivo; rama y base; PR; archivos reservados; cambios; decisione
   - `npx eslint src/lib/access.js src/mobile/MobileReporte.jsx src/components/RegistroModal.jsx`: `0` errores.
   - `npx vitest run --maxWorkers=2 src/lib/access.test.js`: `26/26` aprobados.
   - `npm run build`: `4019` módulos en `23.55 s`.
+
+## 2026-12-10 — Antigravity implementa Plan Integral de Capacitación por Escala (Copa / IOSA)
+- Rama y base: `antigravity/plan-capacitacion-escalas`, desde `origin/main` (`1673271`).
+- Archivos creados/modificados:
+  - `supabase/migrations/20261210100000_plan_capacitacion_escalas.sql`: tabla `bitacora.capacitacion_cursos` (7 cursos `01`–`07`), columnas `curso_codigo`/`vigencia_meses` en `capacitaciones`, `nota`/`aprobado`/`fecha_vencimiento` en `capacitacion_asistentes`, `perfil_operativo_copa` en `equipo.personas`, y función + job `pg_cron` de alertas a 60/30/15 días. Pendiente de ejecución por el usuario.
+  - `src/lib/capacitacionEscalas.js` y `src/lib/capacitacionEscalas.test.js`: lógica de escalas (`COR`, `ROS`, `MDZ`, `SLA`, `TUC`), perfiles (`P1`–`P5`), tolerancia cero, semáforos y exportador CSV Pre-IOSA.
+  - `src/views/Capacitaciones.jsx` y `src/views/Capacitaciones.test.jsx`: pestañas `Sesiones`, `Matriz por Escala (Copa/IOSA)` y `Cronograma Anual`, selector de curso `01`–`07`, carga de nota % y cálculo automático de vencimiento.
+- Pruebas ejecutadas y resultados:
+  - `npx eslint`: `0` errores.
+  - `npx vitest run --maxWorkers=2 src/lib/capacitacionEscalas.test.js src/views/Capacitaciones.test.jsx`: `2` archivos, `4/4` tests aprobados.
+  - `npm run build`: `4020` módulos en `11.27 s`.
