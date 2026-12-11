@@ -257,40 +257,60 @@ function inicioEtapa(req) {
   return (field && req[field]) || req.updated_at || req.created_at
 }
 
-function buildEmailBody(req, sedes) {
-  const sede = req.sedes?.nombre || req.sede_nombre || 'General'
-  const vence = req.fecha_necesidad ? `\nFecha necesidad: ${fmtFecha(req.fecha_necesidad)}` : ''
-  return encodeURIComponent(
-    `REQUERIMIENTO DE COMPRA #${req.numero || req.id}\n` +
-    `========================================\n\n` +
-    `Sede: ${sede}\n` +
-    `Solicitante: ${req.solicitante || '—'}\n` +
-    `Urgencia: ${req.urgencia?.toUpperCase()}\n${vence}\n\n` +
-    `DESCRIPCIÓN: ${req.descripcion}\n` +
-    (req.cantidad ? `Cantidad: ${req.cantidad} ${req.unidad_medida || ''}\n` : '') +
-    (req.sector_maquina ? `Sector/Máquina: ${req.sector_maquina}\n` : '') +
-    (req.tipo_compra ? `Tipo: ${req.tipo_compra}\n` : '') +
-    (req.periodo_consumo ? `Período consumo: ${req.periodo_consumo}\n` : '') +
-    `\nJUSTIFICACIÓN:\n${req.justificacion || '—'}\n\n` +
-    (req.funcion ? `FUNCIÓN: ${req.funcion}\n\n` : '') +
-    (req.proveedor_sugerido ? `Proveedor sugerido: ${req.proveedor_sugerido}\n\n` : '') +
-    (req.fecha_compromiso ? `Fecha compromiso: ${fmtFecha(req.fecha_compromiso)}\n\n` : '') +
-    (req.observacion_aprobacion ? `OBSERVACIÓN / CONSULTA:\n${req.observacion_aprobacion}\n\n` : '') +
-    (req.imagen_url ? `Imagen/Evidencia: ${req.imagen_url}\n\n` : '') +
-    (req.comentarios ? `Comentarios: ${req.comentarios}\n\n` : '') +
-    `----------------------------------------\n` +
-    `Fly Kitchen — Kitchen OS`
-  )
+function buildEmailSignature(perfil) {
+  const email = String(perfil?.email || '').trim().toLowerCase()
+  if (!email || email === 'nicolasvitale8@gmail.com') {
+    return 'Gracias,\nNicolás Vitale\nCoordinador de Operaciones Multisede\nFly Kitchen S.A.'
+  }
+  return `Gracias,\n${perfil?.nombre || 'Equipo Operativo'}\nFly Kitchen S.A.`
 }
 
-function shareRequerimiento(req, sedes, channel) {
-  const subject = encodeURIComponent(`[Requerimiento #${req.numero || req.id || 'nuevo'}] ${req.descripcion?.substring(0, 50) || 'Compra'}`)
-  const body = buildEmailBody(req, sedes)
+function buildEmailBody(req, sedes, perfil) {
+  const sede = req.sedes?.nombre || req.sede_nombre || 'General'
+  const numero = req.numero || req.id || 'nuevo'
+  const urgencia = req.urgencia ? String(req.urgencia).toUpperCase() : 'MEDIA'
+  const cantidad = req.cantidad ? ` (${req.cantidad} ${req.unidad_medida || ''})`.trimEnd() : ''
+  const lines = [
+    'Hola,',
+    '',
+    `Solicito gestionar el siguiente requerimiento de compra (#${numero}) para ${sede}:`,
+    '',
+    `• Qué se necesita: ${req.descripcion || '—'}${cantidad}`,
+    `• Solicitante: ${req.solicitante || '—'}`,
+    `• Urgencia: ${urgencia}`,
+  ]
+  if (req.fecha_necesidad) lines.push(`• Fecha de necesidad: ${fmtFecha(req.fecha_necesidad)}`)
+  if (req.sector_maquina) lines.push(`• Sector / Máquina: ${req.sector_maquina}`)
+  if (req.tipo_compra) lines.push(`• Tipo: ${req.tipo_compra}`)
+  if (req.periodo_consumo) lines.push(`• Período de consumo: ${req.periodo_consumo}`)
+  lines.push(`• Justificación: ${req.justificacion || '—'}`)
+  if (req.funcion) lines.push(`• Función: ${req.funcion}`)
+  if (req.proveedor_sugerido) lines.push(`• Proveedor sugerido: ${req.proveedor_sugerido}`)
+  if (req.fecha_compromiso) lines.push(`• Fecha compromiso: ${fmtFecha(req.fecha_compromiso)}`)
+  if (req.observacion_aprobacion) lines.push('', `Observación: ${req.observacion_aprobacion}`)
+  if (req.imagen_url) lines.push(`• Evidencia: ${req.imagen_url}`)
+  if (req.comentarios) lines.push(`• Comentarios: ${req.comentarios}`)
+  lines.push(
+    '',
+    'Por favor confirmar recepción, proveedor asignado y fecha estimada de entrega.',
+    '',
+    buildEmailSignature(perfil),
+  )
+  return encodeURIComponent(lines.join('\n'))
+}
+
+function shareRequerimiento(req, sedes, channel, perfil, fallbackEmail = '') {
+  const sede = req.sedes?.nombre || req.sede_nombre || 'General'
+  const prefix = ['alta', 'critica'].includes(String(req.urgencia || '').toLowerCase()) ? 'Urgente: ' : ''
+  const subject = encodeURIComponent(`${prefix}Requerimiento #${req.numero || req.id || 'nuevo'} · ${sede} — ${req.descripcion?.substring(0, 50) || 'Compra'}`)
+  const body = buildEmailBody(req, sedes, perfil)
   if (channel === 'whatsapp') {
     window.open(`https://wa.me/?text=${body}`, '_blank', 'noopener,noreferrer')
     return
   }
-  window.open(`mailto:${req.enviado_a || ''}?subject=${subject}&body=${body}`, '_blank')
+  const rawTo = String(req.enviado_a || '').trim()
+  const to = rawTo.includes('@') ? rawTo : String(fallbackEmail || '').trim()
+  window.open(`mailto:${to}?subject=${subject}&body=${body}`, '_blank')
 }
 
 // ─── Modal Form ────────────────────────────────────────────
@@ -645,11 +665,11 @@ function RequerimientoForm({ req, sedes, solicitantes, perfil, emailCompras, can
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, flexWrap:'wrap', paddingTop:6, borderTop:'1px solid rgba(255,255,255,0.05)' }}>
             <span style={{ ...L, marginBottom:0 }}>Compartir requerimiento</span>
             <div style={{ display:'flex', gap:6 }}>
-              <button type="button" onClick={()=>shareRequerimiento({...activeReq, ...form}, sedes, 'whatsapp')}
+              <button type="button" onClick={()=>shareRequerimiento({...activeReq, ...form}, sedes, 'whatsapp', perfil, emailCompras)}
                 style={{ background:'rgba(37,211,102,0.12)', border:'1px solid rgba(37,211,102,0.3)', color:'#25D366', borderRadius:3, padding:'0.35rem 0.6rem', cursor:'pointer', display:'flex', alignItems:'center', gap:5, fontSize:'0.68rem' }}>
                 <MessageCircle size={12}/> WhatsApp
               </button>
-              <button type="button" onClick={()=>shareRequerimiento({...activeReq, ...form}, sedes, 'email')}
+              <button type="button" onClick={()=>shareRequerimiento({...activeReq, ...form}, sedes, 'email', perfil, emailCompras)}
                 style={{ background:'rgba(99,179,237,0.1)', border:'1px solid rgba(99,179,237,0.25)', color:'#63B3ED', borderRadius:3, padding:'0.35rem 0.6rem', cursor:'pointer', display:'flex', alignItems:'center', gap:5, fontSize:'0.68rem' }}>
                 <Mail size={12}/> Email
               </button>
