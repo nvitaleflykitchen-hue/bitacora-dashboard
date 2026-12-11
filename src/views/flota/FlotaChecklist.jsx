@@ -145,6 +145,14 @@ export function GeneralFlotaChecklist({ onBack, activoId = null } = {}) {
   useEffect(() => { load() }, [allowedSedeIds, activoId])
 
   const kmEdited = useRef(false)
+  const [vehicleQuery, setVehicleQuery] = useState('')
+  const [vehicleListOpen, setVehicleListOpen] = useState(false)
+  const filteredVehiculos = useMemo(() => {
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const term = norm(vehicleQuery.trim())
+    if (!term) return vehiculos
+    return vehiculos.filter(v => norm(`${v.nombre} ${vehicleIdentity(v).dominio || ''} ${v.sede_nombre || v.sede || ''}`).includes(term))
+  }, [vehiculos, vehicleQuery])
   useEffect(() => {
     if (!kmEdited.current) setForm(f => ({...f, km:previousChecklistReading(visitas.filter(v => v.activo_id === f.activo_id))}))
   }, [visitas, form.activo_id])
@@ -261,11 +269,68 @@ export function GeneralFlotaChecklist({ onBack, activoId = null } = {}) {
           </div>
 
           <div className="general-checklist-fields">
-            <div>
+            <div style={{ position:'relative' }}>
               <label style={LBL}>Vehículo *</label>
-              <select aria-label="Vehículo" style={INPUT} value={form.activo_id} onChange={e => { kmEdited.current=false; setForm(f => ({ ...f, activo_id:e.target.value, respuestas:buildEmptyItems(), observaciones:'', km:'' })) }} disabled={!canManage || !!activoId}>
+              {canManage && !activoId && (
+                <div style={{ display:'flex', gap:6, marginBottom:6 }}>
+                  <input
+                    aria-label="Buscar vehículo"
+                    style={{ ...INPUT, flex:1 }}
+                    placeholder="Buscar patente, modelo o sede…"
+                    value={vehicleQuery}
+                    onChange={e => { setVehicleQuery(e.target.value); setVehicleListOpen(true) }}
+                    onFocus={() => setVehicleListOpen(true)}
+                  />
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ padding:'0 0.7rem', fontSize:'0.72rem', whiteSpace:'nowrap' }}
+                    onClick={() => setVehicleListOpen(v => !v)}
+                  >
+                    {vehicleListOpen ? 'Cerrar' : `Lista (${filteredVehiculos.length})`}
+                  </button>
+                </div>
+              )}
+              {canManage && !activoId && vehicleListOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Lista de vehículos"
+                  style={{
+                    position:'absolute', left:0, right:0, zIndex:30,
+                    background:'var(--bg, #111215)', border:'1px solid rgba(57,255,20,0.35)', borderRadius:4,
+                    maxHeight:240, overflowY:'auto', boxShadow:'0 12px 28px rgba(0,0,0,0.65)', marginBottom:6,
+                  }}
+                >
+                  {!filteredVehiculos.length ? (
+                    <div style={{ padding:'0.65rem 0.8rem', fontSize:'0.75rem', color:'var(--text-dim)' }}>Sin vehículos que coincidan.</div>
+                  ) : filteredVehiculos.map(v => {
+                    const label = `${v.nombre}${vehicleIdentity(v).dominio ? ` · ${vehicleIdentity(v).dominio}` : ''}${v.sede_nombre || v.sede ? ` · ${v.sede_nombre || v.sede}` : ''}`
+                    const isSel = String(form.activo_id) === String(v.id)
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => {
+                          kmEdited.current = false
+                          setForm(f => ({ ...f, activo_id: String(v.id), respuestas: buildEmptyItems(), observaciones: '', km: '' }))
+                          setVehicleListOpen(false)
+                        }}
+                        style={{
+                          width:'100%', textAlign:'left', padding:'0.55rem 0.8rem', fontSize:'0.76rem', cursor:'pointer',
+                          border:'none', borderBottom:'1px solid rgba(255,255,255,0.06)',
+                          background: isSel ? 'rgba(57,255,20,0.14)' : 'transparent',
+                          color: isSel ? 'var(--phosphor)' : 'var(--text)',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              <select aria-label="Vehículo" style={INPUT} value={form.activo_id} onChange={e => { kmEdited.current=false; setForm(f => ({ ...f, activo_id:e.target.value, respuestas:buildEmptyItems(), observaciones:'', km:'' })); setVehicleListOpen(false) }} disabled={!canManage || !!activoId}>
                 <option value="">— Seleccionar vehículo —</option>
-                {vehiculos.map(v => <option key={v.id} value={v.id}>{v.nombre}{vehicleIdentity(v).dominio ? ` · ${vehicleIdentity(v).dominio}` : ''}{v.sede_nombre || v.sede ? ` · ${v.sede_nombre || v.sede}` : ''}</option>)}
+                {filteredVehiculos.map(v => <option key={v.id} value={v.id}>{v.nombre}{vehicleIdentity(v).dominio ? ` · ${vehicleIdentity(v).dominio}` : ''}{v.sede_nombre || v.sede ? ` · ${v.sede_nombre || v.sede}` : ''}</option>)}
               </select>
             </div>
             <div>
